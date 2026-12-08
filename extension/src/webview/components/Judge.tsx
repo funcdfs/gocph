@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Problem, TestCase } from '../../shared/problem';
+import { isHttpUrl } from '../../shared/problem';
 import type { NotificationType } from '../../shared/protocol';
 import { fireConfetti } from '../confetti';
 import { fileName } from '../format';
@@ -18,6 +19,7 @@ interface Props {
     onRunOne(id: number): void;
     onStop(): void;
     onOpenFile(filePath: string): void;
+    onOpenUrl(url: string): void;
     onCreateVoid(): void;
     onCopySource(): void;
     notify(text: string, type?: NotificationType): void;
@@ -26,7 +28,7 @@ interface Props {
 /** 有题目时的主界面：顶栏、用例列表、白板 */
 export function Judge(props: Props) {
     const { problem, view, results, runningId, compiling, updateProblem, notify } = props;
-    const { onRunAll, onRunOne, onStop, onOpenFile, onCreateVoid, onCopySource } = props;
+    const { onRunAll, onRunOne, onStop, onOpenFile, onOpenUrl, onCreateVoid, onCopySource } = props;
     const { mainFilePath, testFilePath } = view;
 
     const total = problem.tests.length;
@@ -94,9 +96,18 @@ export function Judge(props: Props) {
                             <i className="codicon codicon-beaker"></i>
                         </button>
                     )}
-                    <span className="problem-name" title={problem.name}>
-                        {problem.name}
-                    </span>
+                    {/* 题目名即链接：点击在浏览器中打开题目；没有链接的题目不显示名字 */}
+                    {isHttpUrl(problem.url) ? (
+                        <button
+                            className="problem-link"
+                            onClick={() => onOpenUrl(problem.url)}
+                            title={`在浏览器中打开题目\n${problem.url}`}
+                        >
+                            {problem.name}
+                        </button>
+                    ) : (
+                        <span className="spacer"></span>
+                    )}
                     {compiling && <span className="spinner"></span>}
                     <button className="btn" onClick={onCopySource} title="复制代码 (Alt+3)">
                         <i className="codicon codicon-copy"></i> 复制

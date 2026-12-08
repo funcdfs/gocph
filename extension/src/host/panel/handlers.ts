@@ -4,6 +4,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { WebviewMessage } from '../../shared/protocol';
+import { isHttpUrl } from '../../shared/problem';
 import type { ActiveFileTracker } from '../editor/activeFile';
 import type { JudgeSession } from '../judge/session';
 import { logger } from '../logger';
@@ -44,6 +45,12 @@ export function createMessageHandler({ panel, session, activeFile }: HandlerDeps
 
             case 'open-file':
                 await showDocument(message.filePath);
+                return;
+
+            case 'open-url':
+                if (isHttpUrl(message.url)) {
+                    await vscode.env.openExternal(vscode.Uri.parse(message.url));
+                }
                 return;
 
             case 'copy-main-go':

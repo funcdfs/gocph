@@ -286,18 +286,42 @@ a:hover {
     gap: 6px;
 }
 
-/* 题目名：等宽、弱化、可截断 */
-.problem-name {
+/* 题目名链接：占满剩余宽度、可截断；默认弱化，悬停才亮起，表示可以点 */
+.problem-link {
     flex: 1;
     min-width: 0;
     margin: 0 4px;
+    padding: 2px 4px;
+    border: none;
+    border-radius: var(--g-r-sm);
+    background: transparent;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-align: left;
     font-family: var(--g-mono);
     font-size: var(--g-fs-label);
-    color: var(--g-fg-3);
+    color: var(--g-fg-2);
     letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background var(--g-ease), color var(--g-ease);
+}
+
+.problem-link:hover {
+    background: var(--g-tint-accent);
+    color: var(--g-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.problem-link:focus-visible {
+    outline: 1px solid var(--g-accent);
+    outline-offset: -1px;
+}
+
+/* 没有题目名链接时，撑开剩余宽度，让右侧按钮留在原位 */
+.topbar-row > .spacer {
+    flex: 1;
 }
 
 .topbar .btn.run {

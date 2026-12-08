@@ -32,6 +32,7 @@ export type WebviewMessage =
     | { command: 'kill-running' }
     | { command: 'save'; problem: Problem }
     | { command: 'open-file'; filePath: string }
+    | { command: 'open-url'; url: string }
     | { command: 'copy-main-go'; srcPath: string }
     | { command: 'create-void' };
 

@@ -36,6 +36,14 @@ export interface RunResult extends Run {
 }
 
 /**
+ * 是否是可以用浏览器打开的题目链接。
+ * Alt+1 补建的用例文件把 main.go 的本地路径写进 url，那种不算。
+ */
+export function isHttpUrl(url: string): boolean {
+    return /^https?:\/\//i.test(url.trim());
+}
+
+/**
  * 当前活动文件与插件的关系：
  * valid 题目目录下的 main.go；is-test-file 题目目录下的 *_test.go；
  * not-allowed 不在题目目录或不是 Go 文件；no-file 没有打开任何文件
