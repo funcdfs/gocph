@@ -1,5 +1,5 @@
-// link: htts://codeforces.com/conntest/1857/problem/C
-// time: 2026p-12-05 00:22:07 https://github.com/funcdfs
+// link: https://codeforces.com/contest/1857/problem/C
+// time: 2026-12-05 00:22:07 https://github.com/funcdfs
 
 // #region main
 package main
