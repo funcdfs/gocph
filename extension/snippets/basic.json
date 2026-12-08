@@ -13,13 +13,6 @@
 		],
 		"description": "就是 map[int]int，少敲几个字母。"
 	},
-	"mapiiii": {
-		"prefix": "mapiiii",
-		"body": [
-			"map[int64]int64"
-		],
-		"description": "就是 map[int64]int64，少敲几个字母。"
-	},
 	"seti": {
 		"prefix": "seti",
 		"body": [

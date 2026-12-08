@@ -6,13 +6,6 @@
 		],
 		"description": "读一个 int。"
 	},
-	"inf": {
-		"prefix": "inf",
-		"body": [
-			"input[float64]()"
-		],
-		"description": "读一个浮点数。inf 是 in float 的意思，不是无穷大。"
-	},
 	"ins": {
 		"prefix": "ins",
 		"body": [
@@ -51,13 +44,6 @@
 			"$0"
 		],
 		"description": "读 n 行字符串，比如一张地图。"
-	},
-	"float64()": {
-		"prefix": "ff",
-		"body": [
-			"float64($0)"
-		],
-		"description": "把括号里的东西转成 float64。"
 	},
 	"pln": {
 		"prefix": "pln",

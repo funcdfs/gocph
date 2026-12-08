@@ -55,7 +55,7 @@ describe('文件状态与配对', () => {
         expect(fileStatusOf('/repo/cf/1/A/main.go')).toBe('valid');
         expect(fileStatusOf('/repo/cf/1/A/main_test.go')).toBe('is-test-file');
         expect(fileStatusOf('/repo/cf/1/A/notes.md')).toBe('not-allowed');
-        expect(fileStatusOf('/repo/tool/io/io.go')).toBe('not-allowed');
+        expect(fileStatusOf('/repo/tool/testutil/testutil.go')).toBe('not-allowed');
     });
 
     it('problemPathsOf 从任一文件推出配对路径', () => {
