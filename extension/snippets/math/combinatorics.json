@@ -1,0 +1,147 @@
+{
+	"comb": {
+		"prefix": "comb",
+		"body": [
+			"comb := func(n, k int64) int64 {",
+			"\tif k > n { return 0 }",
+			"\tif k > n-k { k = n - k }",
+			"\tans := int64(1)",
+			"\tfor i, j := n, int64(1); j <= k; i, j = i-1, j+1 {",
+			"\t\tans = ans * i / j",
+			"\t}",
+			"\treturn ans",
+			"}"
+		],
+		"description": "组合数 C(n, k)，也就是从 n 个里挑 k 个有几种挑法。算的是精确值，不取模。"
+	},
+	"combMod": {
+		"prefix": "combMod",
+		"body": [
+			"combMod := func(n, k, p int64) int64 {",
+			"\tif k < 0 || k > n {",
+			"\t\treturn 0",
+			"\t}",
+			"\tx, y := int64(1), int64(1)",
+			"\tfor i := int64(0); i < k; i++ {",
+			"\t\tx = x * ((n - i) % p) % p",
+			"\t\ty = y * ((i + 1) % p) % p",
+			"\t}",
+			"\treturn x * powMod(y, p-2, p) % p",
+			"}"
+		],
+		"description": "组合数 C(n, k) 对 p 取模的结果，适合只算几次的情况。需要先有 pow。"
+	},
+	"combPre": {
+		"prefix": "combPre",
+		"body": [
+			"combPre := func(mx int, p int64) (fact, invFact []int64) {",
+			"\tfact, invFact = make([]int64, mx+1), make([]int64, mx+1)",
+			"\tfact[0] = 1",
+			"\tfor i := 1; i <= mx; i++ {",
+			"\t\tfact[i] = fact[i-1] * int64(i) % p",
+			"\t}",
+			"\tinvFact[mx] = powMod(fact[mx], p-2, p)",
+			"\tfor i := mx; i > 0; i-- {",
+			"\t\tinvFact[i-1] = invFact[i] * int64(i) % p",
+			"\t}",
+			"\treturn",
+			"}",
+			"combFast := func(n, k int, p int64, fact, invFact []int64) int64 {",
+			"\tif k < 0 || k > n {",
+			"\t\treturn 0",
+			"\t}",
+			"\treturn fact[n] * invFact[k] % p * invFact[n-k] % p",
+			"}"
+		],
+		"description": "先把阶乘表算好，之后每次查询组合数都只要一步。查询次数很多时用它。"
+	},
+	"lucas": {
+		"prefix": "lucas",
+		"body": [
+			"var lucas func(n, k, p int64) int64",
+			"lucas = func(n, k, p int64) int64 {",
+			"\tif n < p && k < p {",
+			"\t\treturn combMod(n, k, p)",
+			"\t}",
+			"\treturn combMod(n%p, k%p, p) * lucas(n/p, k/p, p) % p",
+			"}"
+		],
+		"description": "n 特别大、模数 p 很小的时候，用它算组合数取模。需要先有 pow 和 combMod。"
+	},
+	"catalan": {
+		"prefix": "catalan",
+		"body": [
+			"catalan := func(n int64, p int64) int64 {",
+			"\treturn combMod(2*n, n, p) * powMod(n+1, p-2, p) % p",
+			"}"
+		],
+		"description": "卡特兰数（对 p 取模）：合法括号有多少种、出栈序列有多少种、n 个节点的二叉树有多少种，答案都是它。需要先有 pow 和 combMod。"
+	},
+	"stirling2": {
+		"prefix": "stirling2",
+		"body": [
+			"stirling2 := func(n, k int64, p int64) int64 {",
+			"\tres := int64(0)",
+			"\tfor i := int64(0); i <= k; i++ {",
+			"\t\tt := combMod(k, i, p) * powMod(k-i, n, p) % p",
+			"\t\tif i%2 == 1 {",
+			"\t\t\tres -= t // 奇数项是减",
+			"\t\t} else {",
+			"\t\t\tres += t",
+			"\t\t}",
+			"\t}",
+			"\t// 别忘了除以 k 的阶乘",
+			"\tfk := int64(1)",
+			"\tfor i := int64(2); i <= k; i++ {",
+			"\t\tfk = fk * i % p",
+			"\t}",
+			"\treturn (res%p + p) % p * powMod(fk, p-2, p) % p",
+			"}"
+		],
+		"description": "第二类斯特林数（对 p 取模）：n 个不同的球放进 k 个相同的盒子，一个盒子都不许空，有几种放法。需要先有 pow 和 combMod。"
+	},
+	"frac": {
+		"prefix": "frac",
+		"body": [
+			"type frac struct{ num, den int64 } // 分子、分母",
+			"",
+			"func fracGcd(a, b int64) int64 {",
+			"\tfor b != 0 {",
+			"\t\ta, b = b, a%b",
+			"\t}",
+			"\tif a < 0 {",
+			"\t\treturn -a",
+			"\t}",
+			"\treturn a",
+			"}",
+			"",
+			"func newFrac(num, den int64) frac {",
+			"\tif den < 0 {",
+			"\t\tnum, den = -num, -den",
+			"\t}",
+			"\tg := fracGcd(num, den)",
+			"\tif g != 0 {",
+			"\t\tnum, den = num/g, den/g",
+			"\t}",
+			"\treturn frac{num, den}",
+			"}",
+			"",
+			"func (x frac) add(y frac) frac { return newFrac(x.num*y.den+y.num*x.den, x.den*y.den) }",
+			"func (x frac) sub(y frac) frac { return newFrac(x.num*y.den-y.num*x.den, x.den*y.den) }",
+			"func (x frac) mul(y frac) frac { return newFrac(x.num*y.num, x.den*y.den) }",
+			"func (x frac) div(y frac) frac { return newFrac(x.num*y.den, x.den*y.num) }",
+			"",
+			"func (x frac) cmp(y frac) int {",
+			"\td := x.num*y.den - y.num*x.den",
+			"\tif d < 0 {",
+			"\t\treturn -1",
+			"\t}",
+			"\tif d > 0 {",
+			"\t\treturn 1",
+			"\t}",
+			"\treturn 0",
+			"}"
+		],
+		"description": "分数类型：会自动约分，分母永远是正数。x.add(y)、x.sub(y)、x.mul(y)、x.div(y) 是加减乘除，x.cmp(y) 比较大小（小于返回 -1，相等 0，大于 1）。"
+	}
+}

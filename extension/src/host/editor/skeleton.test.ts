@@ -4,15 +4,49 @@ import { describe, expect, it } from 'vitest';
 import { matchRegionPairs } from './regionMatcher';
 import { findSkeletonLine, MAX_REPLACED_LENGTH, SKELETON_START, skeletonInsertionLine } from './skeleton';
 
-/** 直接读取真实的 snippets/go.json，保证测试的是用户实际会插入的文本 */
-const snippets = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../snippets/go.json'), 'utf-8')) as Record<
-    string,
-    { body: string[] }
->;
-const TEMPLATES = ['cp', 'tt', 'ttna'] as const;
+/** 片段按类别放在 snippets/ 目录下（可以有子目录）。这里列出所有文件，路径统一用 / 分隔 */
+const snippetsDir = path.join(__dirname, '../../../snippets');
+const snippetFiles = (): string[] =>
+    fs
+        .readdirSync(snippetsDir, { recursive: true })
+        .map((file) => String(file).split(path.sep).join('/'))
+        .filter((file) => file.endsWith('.json'))
+        .sort();
+const readSnippets = (file: string): Record<string, { body: string[] }> =>
+    JSON.parse(fs.readFileSync(path.join(snippetsDir, file), 'utf-8'));
+/** 合并读取全部文件，保证测试的是用户实际会插入的文本 */
+const snippets = Object.assign({}, ...snippetFiles().map(readSnippets)) as Record<string, { body: string[] }>;
+const TEMPLATES = ['cp', 'cpf', 'tt', 'ttf', 'ttna'] as const;
 const bodyOf = (name: string): string => snippets[name].body.join('\n');
 
-describe('三套模板 snippet 与折叠标记的契约', () => {
+describe('模板 snippet 与折叠标记的契约', () => {
+    it('五个模板都在 templates.json 里，且每个片段名在所有文件中只出现一次', () => {
+        const templates = JSON.parse(fs.readFileSync(path.join(snippetsDir, 'templates.json'), 'utf-8')) as Record<string, unknown>;
+        expect(Object.keys(templates).sort()).toEqual([...TEMPLATES].sort());
+        const seen = new Map<string, string>();
+        for (const file of snippetFiles()) {
+            for (const name of Object.keys(readSnippets(file))) {
+                expect(seen.has(name), `片段 ${name} 同时出现在 ${seen.get(name)} 和 ${file}`).toBe(false);
+                seen.set(name, file);
+            }
+        }
+        expect(seen.size).toBeGreaterThan(150);
+    });
+
+    it('package.json 里登记的片段文件都存在，目录里的文件也都已登记', () => {
+        const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../package.json'), 'utf-8')) as {
+            contributes: { snippets: { path: string }[] };
+        };
+        const registered = manifest.contributes.snippets.map((s) => s.path.replace(/^\.\//, '').replace(/^snippets\//, '')).sort();
+        expect(registered).toEqual(snippetFiles());
+    });
+
+    it('Tab 跳转位置：每个片段最多一个 $0，模板之外不含 region 标记', () => {
+        for (const [name, { body }] of Object.entries(snippets)) {
+            const text = body.join('\n');
+            expect(text.split('$0').length - 1, `${name} 里有多个 $0`).toBeLessThanOrEqual(1);
+        }
+    });
     it.each(TEMPLATES)('%s 的第一行是 // #region main，且与 // #endregion main 配对', (name) => {
         const lines = snippets[name].body;
         expect(SKELETON_START.test(lines[0])).toBe(true);

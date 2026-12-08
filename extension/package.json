@@ -50,7 +50,71 @@
         "snippets": [
             {
                 "language": "go",
-                "path": "./snippets/go.json"
+                "path": "./snippets/basic.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/disjoint-set.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/heap.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/range.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/trie.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/dp.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/geometry.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/connectivity.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/shortest-path.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/tree.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/io.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/algebra.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/combinatorics.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/number-theory.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/misc.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/string.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/templates.json"
             }
         ],
         "views": {
@@ -98,8 +162,22 @@
                 "mac": "alt+3",
                 "command": "gocph.copyCode",
                 "when": "editorTextFocus"
+            },
+            {
+                "key": "tab",
+                "command": "tab",
+                "when": "editorTextFocus && !editorTabMovesFocus && !inSnippetMode && editorLangId == 'go' && suggestWidgetVisible"
             }
         ],
+        "configurationDefaults": {
+            "[go]": {
+                "editor.tabCompletion": "off",
+                "editor.snippetSuggestions": "top",
+                "editor.suggestSelection": "first",
+                "editor.acceptSuggestionOnEnter": "on",
+                "editor.suggest.snippetsPreventQuickSuggestions": true
+            }
+        },
         "configuration": {
             "title": "GoCPH",
             "properties": {
@@ -141,7 +219,7 @@
                 "gocph.自动折叠骨架": {
                     "type": "boolean",
                     "default": true,
-                    "description": "插入 cp / tt / ttna 模板后，自动折叠 // #region main 骨架代码"
+                    "description": "插入 cp / cpf / tt / ttf / ttna 模板后，自动折叠 // #region main 骨架代码"
                 }
             }
         }

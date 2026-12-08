@@ -1,0 +1,406 @@
+{
+	"ii": {
+		"prefix": "ii",
+		"body": [
+			"type ii int64"
+		],
+		"description": "给 int64 起个小名叫 ii，省得到处敲 int64。"
+	},
+	"mapii": {
+		"prefix": "mapii",
+		"body": [
+			"map[int]int"
+		],
+		"description": "就是 map[int]int，少敲几个字母。"
+	},
+	"mapiiii": {
+		"prefix": "mapiiii",
+		"body": [
+			"map[int64]int64"
+		],
+		"description": "就是 map[int64]int64，少敲几个字母。"
+	},
+	"seti": {
+		"prefix": "seti",
+		"body": [
+			"map[int]struct{}"
+		],
+		"description": "int 集合，其实是 map[int]struct{}。加入写 s[x] = struct{}{}，判断在不在写 _, ok := s[x]。"
+	},
+	"setii": {
+		"prefix": "setii",
+		"body": [
+			"map[int64]struct{}"
+		],
+		"description": "int64 集合，用法和 seti 一样。"
+	},
+	"unique": {
+		"prefix": "unique",
+		"body": [
+			"slices.Sort(${1:a})",
+			"${1:a} = slices.Compact(${1:a})",
+			"$0"
+		],
+		"description": "排序并去重，相同的值只留一个。 别忘了 import \"slices\"。"
+	},
+	"reverse": {
+		"prefix": "reverse",
+		"body": [
+			"slices.Reverse(${1:a})$0"
+		],
+		"description": "把数组整个反过来。 别忘了 import \"slices\"。"
+	},
+	"sort": {
+		"prefix": "sort",
+		"body": [
+			"slices.Sort(${1:a})$0"
+		],
+		"description": "从小到大排序。 别忘了 import \"slices\"。"
+	},
+	"sortFunc": {
+		"prefix": "sortFunc",
+		"body": [
+			"slices.SortFunc(${1:a}, func(x, y ${2:int}) int {",
+			"\treturn cmp.Compare(x, y)",
+			"})$0"
+		],
+		"description": "按你自己定的规则排序。默认是从小到大；想从大到小，就把 x、y 调换成 cmp.Compare(y, x)。 别忘了 import \"slices\" 和 \"cmp\"。"
+	},
+	"minElem": {
+		"prefix": "minElem",
+		"body": [
+			"slices.Min(${1:a})$0"
+		],
+		"description": "数组里最小的那个。 别忘了 import \"slices\"。"
+	},
+	"maxElem": {
+		"prefix": "maxElem",
+		"body": [
+			"slices.Max(${1:a})$0"
+		],
+		"description": "数组里最大的那个。 别忘了 import \"slices\"。"
+	},
+	"iota": {
+		"prefix": "iota",
+		"body": [
+			"for i := range ${1:a} {",
+			"\t${1:a}[i] = i",
+			"}",
+			"$0"
+		],
+		"description": "把数组填成 0、1、2、3……"
+	},
+	"fill": {
+		"prefix": "fill",
+		"body": [
+			"for i := range ${1:a} {",
+			"\t${1:a}[i] = ${2:0}",
+			"}",
+			"$0"
+		],
+		"description": "把数组整个填成同一个值。"
+	},
+	"lowerBound": {
+		"prefix": "lowerBound",
+		"body": [
+			"${1:idx}, _ := slices.BinarySearch(${2:a}, ${3:x})$0"
+		],
+		"description": "在排好序的数组里，找第一个大于等于 x 的位置。 别忘了 import \"slices\"。"
+	},
+	"upperBound": {
+		"prefix": "upperBound",
+		"body": [
+			"${1:idx} := sort.Search(len(${2:a}), func(i int) bool { return ${2:a}[i] > ${3:x} })$0"
+		],
+		"description": "在排好序的数组里，找第一个大于 x 的位置。 别忘了 import \"sort\"。"
+	},
+	"sum": {
+		"prefix": "sum",
+		"body": [
+			"sum := 0",
+			"for _, v := range ${1:a} {",
+			"\tsum += v",
+			"}",
+			"$0"
+		],
+		"description": "把数组加起来，得到总和。"
+	},
+	"sortIdx": {
+		"prefix": "sortIdx",
+		"body": [
+			"sortIdx := func(n int, less func(i, j int) bool) []int {",
+			"\tidx := make([]int, n)",
+			"\tfor i := range idx {",
+			"\t\tidx[i] = i",
+			"\t}",
+			"\tslices.SortFunc(idx, func(x, y int) int {",
+			"\t\tswitch {",
+			"\t\tcase less(x, y):",
+			"\t\t\treturn -1",
+			"\t\tcase less(y, x):",
+			"\t\t\treturn 1",
+			"\t\t}",
+			"\t\treturn 0",
+			"\t})",
+			"\treturn idx",
+			"}"
+		],
+		"description": "按某个规则排出下标的顺序，原数组一动不动。适合「按 a 排序，同时让 b 跟着一起动」。 别忘了 import \"slices\"。"
+	},
+	"nextPermutation": {
+		"prefix": "nextPermutation",
+		"body": [
+			"nextPermutation := func(a []int) bool {",
+			"\tn := len(a)",
+			"\ti := n - 2",
+			"\tfor i >= 0 && a[i] >= a[i+1] {",
+			"\t\ti--",
+			"\t}",
+			"\tif i < 0 {",
+			"\t\tslices.Reverse(a)",
+			"\t\treturn false",
+			"\t}",
+			"\tj := n - 1",
+			"\tfor a[i] >= a[j] {",
+			"\t\tj--",
+			"\t}",
+			"\ta[i], a[j] = a[j], a[i]",
+			"\tslices.Reverse(a[i+1:])",
+			"\treturn true",
+			"}"
+		],
+		"description": "把数组变成字典序里的下一个排列。已经是最后一个排列时，回到第一个并返回 false。 别忘了 import \"slices\"。"
+	},
+	"maxInt64": {
+		"prefix": "maxInt64",
+		"body": [
+			"math.MaxInt64"
+		],
+		"description": "int64 能装下的最大值，常拿来当「正无穷」用。 别忘了 import \"math\"。"
+	},
+	"maxInt32": {
+		"prefix": "maxInt32",
+		"body": [
+			"math.MaxInt32"
+		],
+		"description": "int32 能装下的最大值。 别忘了 import \"math\"。"
+	},
+	"minInt64": {
+		"prefix": "minInt64",
+		"body": [
+			"math.MinInt64"
+		],
+		"description": "int64 能装下的最小值，常拿来当「负无穷」用。 别忘了 import \"math\"。"
+	},
+	"minInt32": {
+		"prefix": "minInt32",
+		"body": [
+			"math.MinInt32"
+		],
+		"description": "int32 能装下的最小值。 别忘了 import \"math\"。"
+	},
+	"bitCount": {
+		"prefix": "bitCount",
+		"body": [
+			"bitCount := func(a int64) int { return bits.OnesCount64(uint64(a)) }"
+		],
+		"description": "数一数二进制里有几个 1。 别忘了 import \"math/bits\"。"
+	},
+	"bitAt": {
+		"prefix": "bitAt",
+		"body": [
+			"bitAt := func(x int64, i int) int { return int((x >> i) & 1) }"
+		],
+		"description": "取出 x 的第 i 位，结果是 0 或者 1。"
+	},
+	"log2": {
+		"prefix": "log2",
+		"body": [
+			"log2 := func(x int64) int { if x == 0 { return -1 }; return bits.Len64(uint64(x)) - 1 }"
+		],
+		"description": "x 的最高位在第几位，也就是向下取整的 log2(x)。 别忘了 import \"math/bits\"。"
+	},
+	"dxdy4": {
+		"prefix": "dxdy4",
+		"body": [
+			"dx := []int{-1, 1, 0, 0}",
+			"dy := []int{0, 0, -1, 1}"
+		],
+		"description": "上下左右四个方向的偏移量 dx、dy，在地图上走路时用。"
+	},
+	"dxdy8": {
+		"prefix": "dxdy8",
+		"body": [
+			"dx := []int{0, 1, 1, 1, 0, -1, -1, -1}",
+			"dy := []int{1, 1, 0, -1, -1, -1, 0, 1}"
+		],
+		"description": "八个方向的偏移量 dx、dy，连斜着走都算上了。"
+	},
+	"grid4": {
+		"prefix": "grid4",
+		"body": [
+			"for _, d := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {",
+			"\tnx, ny := ${1:x}+d[0], ${2:y}+d[1]",
+			"\tif nx < 0 || nx >= ${3:n} || ny < 0 || ny >= ${4:m} {",
+			"\t\tcontinue",
+			"\t}",
+			"\t$0",
+			"}"
+		],
+		"description": "挨个走访格子 (x, y) 的上下左右邻居，出了地图的会自动跳过。"
+	},
+	"fori": {
+		"prefix": "fori",
+		"body": [
+			"for i := ${1:0}; i < ${2:n}; i++ {",
+			"\t$0",
+			"}"
+		],
+		"description": "一个最普通的循环：i 从 0 数到 n-1。"
+	},
+	"func": {
+		"prefix": "func",
+		"body": [
+			"${1:f} := func(${2}) ${3} {",
+			"\t$0",
+			"}"
+		],
+		"description": "定义一个匿名函数，也就是没有名字、用完就走的函数。"
+	},
+	"dfs": {
+		"prefix": "dfs",
+		"body": [
+			"var dfs func(int)",
+			"dfs = func(u int) {",
+			"\t$0",
+			"}",
+			"dfs(${1:0})"
+		],
+		"description": "一个会自己调用自己的函数，递归搜索从这里出发。"
+	},
+	"check": {
+		"prefix": "check",
+		"body": [
+			"check := func() bool {",
+			"\t$0",
+			"\treturn true",
+			"}",
+			"if check() {",
+			"\tpln(\"YES\")",
+			"} else {",
+			"\tpln(\"NO\")",
+			"}"
+		],
+		"description": "写好一个判断条件，它自动帮你输出 YES 或者 NO。"
+	},
+	"preSum": {
+		"prefix": "preSum",
+		"body": [
+			"preSum := func(a []int) []int {",
+			"\ts := make([]int, len(a)+1)",
+			"\tfor i, v := range a {",
+			"\t\ts[i+1] = s[i] + v",
+			"\t}",
+			"\treturn s",
+			"}"
+		],
+		"description": "前缀和：预处理一次，之后任何一段的和都能一步算出来。"
+	},
+	"preSum2D": {
+		"prefix": "preSum2D",
+		"body": [
+			"preSum2D := func(g [][]int) [][]int {",
+			"\tn, m := len(g), len(g[0])",
+			"\ts := make([][]int, n+1)",
+			"\tfor i := range s {",
+			"\t\ts[i] = make([]int, m+1)",
+			"\t}",
+			"\tfor i, row := range g {",
+			"\t\tfor j, v := range row {",
+			"\t\t\ts[i+1][j+1] = s[i+1][j] + s[i][j+1] - s[i][j] + v",
+			"\t\t}",
+			"\t}",
+			"\treturn s",
+			"}"
+		],
+		"description": "二维前缀和：预处理一次，之后任何一块矩形的和都能一步算出来。"
+	},
+	"preXor": {
+		"prefix": "preXor",
+		"body": [
+			"preXor := func(a []int) []int {",
+			"\ts := make([]int, len(a)+1)",
+			"\tfor i, v := range a {",
+			"\t\ts[i+1] = s[i] ^ v",
+			"\t}",
+			"\treturn s",
+			"}"
+		],
+		"description": "前缀异或：预处理一次，之后任何一段的异或结果都能一步算出来。"
+	},
+	"diff": {
+		"prefix": "diff",
+		"body": [
+			"d := make([]int, ${1:n}+1)",
+			"add := func(l, r, v int) { // 闭区间 [l, r] 整体加 v",
+			"\td[l] += v",
+			"\td[r+1] -= v}",
+			"$0",
+			"// 全部操作结束后求前缀和，d[0..n-1] 即每个位置的最终值",
+			"for i := 1; i < ${1:n}; i++ {",
+			"\td[i] += d[i-1]",
+			"}"
+		],
+		"description": "差分：要给某个区间整体加一个数时，不用真的挨个加，只在两头记一笔，最后一起算总账。"
+	},
+	"discrete": {
+		"prefix": "discrete",
+		"body": [
+			"discrete := func(a []int) (rk, vals []int) {",
+			"\tvals = slices.Clone(a)",
+			"\tslices.Sort(vals)",
+			"\tvals = slices.Compact(vals)",
+			"\trk = make([]int, len(a))",
+			"\tfor i, v := range a {",
+			"\t\trk[i], _ = slices.BinarySearch(vals, v)",
+			"\t}",
+			"\treturn",
+			"}"
+		],
+		"description": "离散化：把很大很稀疏的数值，压缩成 0、1、2……的小下标。只关心谁大谁小、不关心具体数值时用。 别忘了 import \"slices\"。"
+	},
+	"transpose": {
+		"prefix": "transpose",
+		"body": [
+			"transpose := func(a [][]int) [][]int {",
+			"\tn, m := len(a), len(a[0])",
+			"\tb := make([][]int, m)",
+			"\tfor i := range b {",
+			"\t\tb[i] = make([]int, n)",
+			"\t\tfor j := range b[i] {",
+			"\t\t\tb[i][j] = a[j][i]",
+			"\t\t}",
+			"\t}",
+			"\treturn b",
+			"}"
+		],
+		"description": "矩阵转置：沿着对角线翻一下，原来的列变成行。"
+	},
+	"rotate90": {
+		"prefix": "rotate90",
+		"body": [
+			"rotate90 := func(a [][]int) [][]int {",
+			"\tn, m := len(a), len(a[0])",
+			"\tb := make([][]int, m)",
+			"\tfor i := range b {",
+			"\t\tb[i] = make([]int, n)",
+			"\t\tfor j := range b[i] {",
+			"\t\t\tb[i][j] = a[n-1-j][i]",
+			"\t\t}",
+			"\t}",
+			"\treturn b",
+			"}"
+		],
+		"description": "矩阵顺时针旋转 90°。要转 180° 就连用两次。"
+	}
+}

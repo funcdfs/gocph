@@ -1,0 +1,125 @@
+{
+	"in": {
+		"prefix": "in",
+		"body": [
+			"input[int]()"
+		],
+		"description": "读一个 int。"
+	},
+	"inf": {
+		"prefix": "inf",
+		"body": [
+			"input[float64]()"
+		],
+		"description": "读一个浮点数。inf 是 in float 的意思，不是无穷大。"
+	},
+	"ins": {
+		"prefix": "ins",
+		"body": [
+			"input[string]()"
+		],
+		"description": "读一个字符串，读到下一个空格为止，也就是一个单词。"
+	},
+	"ina": {
+		"prefix": "ina",
+		"body": [
+			"inputSlice[int](${1:n})$0"
+		],
+		"description": "读一个长度为 n 的 int 数组。"
+	},
+	"in2": {
+		"prefix": "in2",
+		"body": [
+			"${1:x}, ${2:y} := input[int](), input[int]()$0"
+		],
+		"description": "一次读两个 int，顺手命名为 x、y。"
+	},
+	"in3": {
+		"prefix": "in3",
+		"body": [
+			"${1:x}, ${2:y}, ${3:z} := input[int](), input[int](), input[int]()$0"
+		],
+		"description": "一次读三个 int，命名为 x、y、z。"
+	},
+	"ingrid": {
+		"prefix": "ingrid",
+		"body": [
+			"grid := make([]string, ${1:n})",
+			"for i := range grid {",
+			"\tgrid[i] = input[string]()",
+			"}",
+			"$0"
+		],
+		"description": "读 n 行字符串，比如一张地图。"
+	},
+	"float64()": {
+		"prefix": "ff",
+		"body": [
+			"float64($0)"
+		],
+		"description": "把括号里的东西转成 float64。"
+	},
+	"pln": {
+		"prefix": "pln",
+		"body": [
+			"pln($0)"
+		],
+		"description": "打印：中间用空格隔开，末尾换行。可以一次塞好几个值，也可以直接塞一整个数组。"
+	},
+	"print": {
+		"prefix": "print",
+		"body": [
+			"print($0)"
+		],
+		"description": "打印：不加空格也不换行，紧挨着往外写。"
+	},
+	"pf": {
+		"prefix": "pf",
+		"body": [
+			"printf(\"$1\", $2)$0"
+		],
+		"description": "格式化打印，要指定小数位数的时候用它。"
+	},
+	"dbg": {
+		"prefix": "dbg",
+		"body": [
+			"dbg($0)"
+		],
+		"description": "调试打印：把变量名和值一起写到屏幕上。只是本地看着方便，提交前记得删掉。"
+	},
+	"printCase": {
+		"prefix": "printCase",
+		"body": [
+			"printf(\"Case #%d: \", ${1:_case})"
+		],
+		"description": "输出 \"Case #x: \"，有些比赛喜欢给每组答案编号。"
+	},
+	"coutYes": {
+		"prefix": "yes",
+		"body": [
+			"pln(\"Yes\")"
+		],
+		"description": "输出 Yes。大小写很较真，别写错。"
+	},
+	"coutYES": {
+		"prefix": "YES",
+		"body": [
+			"pln(\"YES\")"
+		],
+		"description": "输出 YES。大小写很较真，别写错。"
+	},
+	"coutNo": {
+		"prefix": "no",
+		"body": [
+			"pln(\"No\")"
+		],
+		"description": "输出 No。大小写很较真，别写错。"
+	},
+	"coutNO": {
+		"prefix": "NO",
+		"body": [
+			"pln(\"NO\")"
+		],
+		"description": "输出 NO。大小写很较真，别写错。"
+	}
+}

@@ -48,7 +48,7 @@ export async function run(): Promise<void> {
 
     const workspace = vscode.workspace.workspaceFolders![0].uri.fsPath;
     const extensionRoot = path.resolve(__dirname, '..');
-    const snippets = JSON.parse(fs.readFileSync(path.join(extensionRoot, 'snippets', 'go.json'), 'utf-8')) as Record<
+    const snippets = JSON.parse(fs.readFileSync(path.join(extensionRoot, 'snippets', 'templates.json'), 'utf-8')) as Record<
         string,
         { body: string[] }
     >;

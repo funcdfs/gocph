@@ -2,14 +2,14 @@
  * 识别「模板骨架被插入」的纯函数，供 autoFold.ts 和单元测试使用。不允许 import 'vscode'。
  */
 
-/** 模板骨架的折叠起始标记，与 snippets/go.json 中 cp / tt / ttna 的第一行保持一致 */
+/** 模板骨架的折叠起始标记，与 snippets/templates.json 中 cp / cpf / tt / ttf / ttna 的第一行保持一致 */
 export const SKELETON_START = /^[ \t]*\/\/[ \t]*#region[ \t]+main\b/;
 
 /** 骨架远长于此；短于它的变更不用继续看 */
 export const MIN_SKELETON_LENGTH = 40;
 
 /**
- * snippet 展开时被替换掉的只有前缀（cp / tt / ttna），最多几个字符；
+ * snippet 展开时被替换掉的只有前缀（cp / cpf / tt / ttf / ttna），最多几个字符；
  * 打开文件、git 切分支重载、格式化整文件替换掉的范围远大于此。
  */
 export const MAX_REPLACED_LENGTH = 16;

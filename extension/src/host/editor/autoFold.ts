@@ -73,7 +73,7 @@ async function foldSkeleton(uriStr: string, line: number): Promise<void> {
     logger.warn(`[autoFold] 第 ${line} 行多次尝试后仍未折叠，放弃`);
 }
 
-/** 插入 cp / tt / ttna 模板后自动折叠 `// #region main` 骨架，只留下 solve() */
+/** 插入 cp / cpf / tt / ttf / ttna 模板后自动折叠 `// #region main` 骨架，只留下 solve() */
 export function registerAutoFold(): vscode.Disposable {
     return vscode.workspace.onDidChangeTextDocument((event) => {
         const document = event.document;

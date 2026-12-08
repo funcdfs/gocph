@@ -9,9 +9,21 @@
 - **样例测试**：读取 `main_test.go` 中的用例，编译并逐个运行 `main.go`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
 - **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。
 - **Competitive Companion**：内置监听端口（默认 27121，与 CPH 兼容），浏览器插件一点即可生成题目目录、`main.go` 与带样例的 `main_test.go`。
-- **代码片段**：80+ 条 Go 竞赛片段，含三套主模板与常用算法模板（DSU、堆、KMP、Z-function、字符串哈希、modInt、Lucas 等）。
+- **代码片段**：169 条 Go 竞赛片段，按类别分层放在 `snippets/` 目录下分开维护，含五个主模板和常用算法模板（并查集、线段树、树链剖分、最短路、数位 DP、后缀数组、AC 自动机、凸包等）。
 - **自动折叠骨架**：插入模板后自动折叠 `// #region main` 里的 IO 骨架，只留下 `solve()`，且不打断 snippet 的 tabstop 跳转。
 - **region 折叠支持**：内置 Go 的 `// #region` / `// #endregion` 折叠区域识别（gopls 不提供此能力），折叠箭头始终可用。
+
+## 补全与 Tab 的行为（只对 Go 文件生效）
+
+这些设置由插件提供默认值，装好即生效，不用手动配置：
+
+- **Tab 不选 snippet**：补全列表弹出时按 Tab 只做缩进，打字不被打断。
+- **回车采用**：想用列表里选中的那一项，按回车；不做选择时，默认选中的是第一项。
+- **插件片段排最前**：输入前缀后，插件的 snippet 永远排在补全列表最上面，其次是关键字等其他候选。
+- **上下键选择**：用上下键在列表里移动；左右键保持 VS Code 默认的翻页。
+- **Tab 跳转位置**：插入片段后，按 Tab 依次跳到每个可以修改的位置，最后停在该接着写代码的地方。
+
+如果你在 VS Code 用户设置里手动改过这几项（`editor.tabCompletion`、`editor.snippetSuggestions` 等），手动设置的值优先于插件的默认值。
 
 ## 快捷键
 
@@ -23,17 +35,58 @@
 
 ## 主要代码片段
 
+片段按类别分文件，条目多的类别再分一层子目录：
+
+```
+snippets/
+├── templates.json            模板：cp / cpf / tt / ttf / ttna
+├── io.json                   读入与输出
+├── basic.json                排序、查找、前缀和、位运算、循环等基本操作
+├── dp.json                   动态规划与背包
+├── string.json               字符串
+├── geometry.json             计算几何
+├── misc.json                 博弈、交互题、随机数据、文件头
+├── math/
+│   ├── number-theory.json    数论：gcd、质数、筛法、逆元、同余
+│   ├── combinatorics.json    组合计数：组合数、卡特兰数、斯特林数
+│   └── algebra.json          代数：快速幂、矩阵、多项式、线性基
+├── data-structure/
+│   ├── range.json            区间：树状数组、线段树、ST 表、珂朵莉树
+│   ├── heap.json             堆、单调栈、单调队列
+│   ├── disjoint-set.json     并查集（普通、带权、可撤销）
+│   └── trie.json             字典树
+└── graph/
+    ├── tree.json             树：直径、重心、LCA、树链剖分、最小生成树
+    ├── shortest-path.json    最短路
+    └── connectivity.json     连通性：DFS/BFS、拓扑排序、强连通、割点桥、二分图
+```
+
+下面只列出一部分，完整内容直接看 `snippets/` 目录。
+
 | 前缀 | 说明 |
 | --- | --- |
 | `cp` | 单测试用例基础模板（含 `input` / `inputSlice` / `print` / `pln` / `printf` / `dbg`） |
-| `pln` / `pf` | `pln(...)` 空格分隔打印并换行；`printf(...)` 格式化打印 |
 | `tt` | 多测试用例模板，自动读取组数并循环调用 `solve(i+1)` |
 | `ttna` | 多测试用例模板，自动读取 `n` 与长度为 `n` 的切片 `a` |
-| `dsu` / `minHeap` / `maxHeap` | 并查集、最小堆、最大堆 |
-| `kmp` / `zFunc` / `stringHash` | KMP、Z-algorithm、字符串双哈希 |
-| `modInt` / `comb` / `lucas` | 自动取模整数、组合数、卢卡斯定理 |
+| `cpf` / `ttf` | 与 `cp` / `tt` 用法完全相同的快速读入版：`input[int]()` 改为手写读入，100 万个整数约快 5 倍 |
+| `pln` / `pf` | `pln(...)` 空格分隔打印并换行；`printf(...)` 格式化打印 |
+| `in` / `in2` / `in3` / `ina` / `ingrid` | 读取一个、两个、三个 int，长度为 n 的 int 切片，n 行字符串（棋盘） |
+| `dsu` / `fenwick` / `segTree` | 并查集、树状数组（单点加 / 区间和）、线段树（区间加 / 区间和） |
+| `minHeap` / `maxHeap` / `fheap` | int 最小堆、最大堆，以及支持任意类型和比较规则的泛型堆 |
+| `monoStack` / `slidingWindow` | 单调栈（两侧第一个更小的元素）、固定长度滑动窗口最值 |
+| `bfs` / `dijkstra` / `topo` / `graph` | 无权最短路、非负权最短路、拓扑排序、建邻接表 |
+| `kmp` / `zFunc` / `stringHash` / `manacher` | KMP、Z-algorithm、随机底数字符串哈希、回文 |
+| `pow` / `combMod` / `combPre` / `lucas` / `exgcd` / `sieve` / `modInt` | 快速幂、组合数取模（单次 / 预处理）、卢卡斯定理、扩展欧几里得、线性筛、自动取模整数 |
+| `bsearch` / `bsearchF` / `ternary` | 整数二分答案、实数二分答案、三分 |
+| `preSum` / `preSum2D` / `diff` / `discrete` / `submask` / `grid4` | 前缀和、二维前缀和、差分、离散化、子集枚举、网格四方向遍历 |
+| `sort` / `sortFunc` / `sortIdx` / `nextPermutation` | 升序、自定义比较、按下标排序（带着其他数组一起动）、下一个排列 |
+| `preXor` / `transpose` / `rotate90` / `sparseTable` | 前缀异或、矩阵转置、矩阵顺时针旋转 90°、ST 表（静态区间最值） |
+| `isqrt` / `factorize` / `xorBasis` / `matPow` / `crt` / `ntt` | 整数平方根、质因数分解、线性基、矩阵快速幂、合并同余方程、多项式乘法 |
+| `trie` / `minPeriod` | 字典树、最小循环节 |
+| `bipartite` / `kruskal` / `lca` / `scc` | 二分图判定、最小生成树、最近公共祖先、强连通分量 |
+| `lis` / `knap01` / `combinations` / `geom` | 最长上升子序列、0-1 背包、枚举组合、计算几何基础 |
 
-其余片段（二分、gcd/lcm/abs、方向数组、位运算工具等）在 Go 文件里输入前缀即可看到补全提示。
+其余片段（gcd / lcm、二分查找、方向数组、位运算、`lowerBound` 等）在 Go 文件里输入前缀即可看到补全提示，提示里写明了用法和需要额外 `import` 的包。
 
 ## 配置项
 
