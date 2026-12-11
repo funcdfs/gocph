@@ -56,21 +56,28 @@ var (
 // 纯类型片段要填进别的声明里才成立，单独一行不是合法代码
 var typeFragments = map[string]bool{"mapii": true, "mapiiii": true, "seti": true, "setii": true}
 
-// 把 $1、${1:默认值}、$0 换成能通过语法检查的文本：有默认值用默认值，没有就用 x，光标位置 $0 换成空
+// VS Code 片段里 \\、\$、\} 是转义，插入后分别变成 \、$、}；先换成占位符，展开完再还原
+var (
+	escape   = strings.NewReplacer(`\\`, "\x00b", `\$`, "\x00d", `\}`, "\x00r")
+	unescape = strings.NewReplacer("\x00b", `\`, "\x00d", "$", "\x00r", "}")
+)
+
+// 把 $1、${1:默认值}、$0 换成能通过语法检查的文本：有默认值用默认值，没有就用 x，光标位置 $0 换成空。
+// 结果与 VS Code 实际插入的文本一致，包括转义的处理
 func expand(body []string, cursor string) string {
-	text := strings.Join(body, "\n")
+	text := escape.Replace(strings.Join(body, "\n"))
 	text = placeholder.ReplaceAllStringFunc(text, func(m string) string {
 		if v := placeholder.FindStringSubmatch(m)[2]; v != "" {
 			return v
 		}
 		return "x"
 	})
-	return tabstop.ReplaceAllStringFunc(text, func(m string) string {
+	return unescape.Replace(tabstop.ReplaceAllStringFunc(text, func(m string) string {
 		if m == "$0" {
 			return cursor
 		}
 		return "x"
-	})
+	}))
 }
 
 func TestEverySnippetParses(t *testing.T) {

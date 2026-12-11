@@ -2,19 +2,28 @@ import * as vscode from 'vscode';
 
 /** 键名与 package.json 的 contributes.configuration 保持一致 */
 type SettingKey =
-    | '超时时间'
-    | '编译成功时隐藏警告'
-    | '忽略标准错误'
-    | '编译参数'
+    | 'Go运行方式'
+    | 'Go编译参数'
     | 'Go命令'
+    | '超时时间'
+    | '忽略标准错误'
+    | '编译成功时隐藏警告'
     | '自动显示结果面板'
-    | 'Companion端口'
-    | '自动折叠骨架';
+    | '自动折叠骨架'
+    | 'Companion端口';
 
 function read<T>(key: SettingKey, fallback: T): T {
     const value = vscode.workspace.getConfiguration('gocph').get<T>(key);
     return value === undefined || value === null ? fallback : value;
 }
+
+/** 「Go运行方式」下拉框的每个选项对应的 go build 参数；「自定义」读 Go编译参数 */
+export const GO_BUILD_MODES: Readonly<Record<string, readonly string[]>> = {
+    标准编译: [],
+    关闭优化和内联: ['-gcflags', 'all=-N -l'],
+    开启竞态检测: ['-race'],
+    去掉调试信息: ['-ldflags', '-s -w'],
+};
 
 /** 用户设置的类型化读取；每次调用都读最新值，不做缓存 */
 export const settings = {
@@ -23,8 +32,12 @@ export const settings = {
         return value > 0 ? value : 10000;
     },
     hideStderrWhenCompiledOk: (): boolean => read('编译成功时隐藏警告', true),
-    ignoreStderr: (): boolean => read('忽略标准错误', false),
-    goArgs: (): string[] => read('编译参数', '').split(' ').filter(Boolean),
+    ignoreStderr: (): boolean => read('忽略标准错误', true),
+    goArgs: (): string[] => {
+        const mode = read('Go运行方式', '标准编译');
+        const preset = GO_BUILD_MODES[mode];
+        return preset ? [...preset] : read('Go编译参数', '').split(' ').filter(Boolean);
+    },
     goCommand: (): string => read('Go命令', 'go').trim() || 'go',
     autoShowPanel: (): boolean => read('自动显示结果面板', true),
     companionPort: (): number => read('Companion端口', 27121),

@@ -33,6 +33,8 @@ export interface Run {
 export interface RunResult extends Run {
     id: number;
     pass: boolean;
+    /** 输入没读完时的提醒；不影响判定 */
+    unread?: string;
 }
 
 /**

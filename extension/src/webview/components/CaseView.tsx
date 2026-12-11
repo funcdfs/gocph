@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunResult, TestCase } from '../../shared/problem';
+import { stripAnsi } from '../ansi';
 import { computeLineDiff } from '../diff';
 import type { ExpandCommand } from '../state';
-import { DiffView, Editor } from './Editor';
+import { AnsiView, DiffView, Editor } from './Editor';
 import { Icons } from './Icons';
 
 /** 面板里最多展示这么多字符，防止超长输出卡死渲染 */
@@ -122,6 +123,11 @@ export function CaseView(props: Props) {
                                 {result.pass ? '通过' : '失败'}
                             </span>
                             <span className="time-label">{timeText}</span>
+                            {result.unread && (
+                                <span className="unread-badge" title={result.unread}>
+                                    ⚠ 输入没读完
+                                </span>
+                            )}
                         </>
                     )}
                 </div>
@@ -185,6 +191,8 @@ export function CaseView(props: Props) {
                         )}
                     </div>
 
+                    {result?.unread && <div className="unread-hint">⚠ {result.unread}</div>}
+
                     {/* 标准错误 或 观察区，占满整行 */}
                     {stderr ? (
                         <div className="editor-row-full">
@@ -192,12 +200,12 @@ export function CaseView(props: Props) {
                                 <div className="editor-label">
                                     <span className="name">标准错误</span>
                                     <div className="editor-actions">
-                                        <button className="mini-btn" onClick={() => copy(stderr)} title="复制">
+                                        <button className="mini-btn" onClick={() => copy(stripAnsi(stderr))} title="复制">
                                             {Icons.copy}
                                         </button>
                                     </div>
                                 </div>
-                                <Editor value={truncate(stderr)} readOnly />
+                                <AnsiView text={truncate(stderr)} />
                             </div>
                         </div>
                     ) : scratch ? (

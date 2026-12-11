@@ -139,9 +139,9 @@
                 "icon": "$(debug-stop)"
             },
             {
-                "command": "gocph.copyCode",
-                "title": "GoCPH: 复制代码",
-                "icon": "$(copy)"
+                "command": "gocph.toggleDebug",
+                "title": "GoCPH: 注释 / 取消注释调试代码",
+                "icon": "$(debug)"
             }
         ],
         "keybindings": [
@@ -160,7 +160,7 @@
             {
                 "key": "alt+3",
                 "mac": "alt+3",
-                "command": "gocph.copyCode",
+                "command": "gocph.toggleDebug",
                 "when": "editorTextFocus"
             },
             {
@@ -181,45 +181,81 @@
         "configuration": {
             "title": "GoCPH",
             "properties": {
-                "gocph.超时时间": {
-                    "type": "number",
-                    "default": 10000,
-                    "description": "测试用例运行超时时间（毫秒）"
-                },
-                "gocph.编译成功时隐藏警告": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "编译成功时忽略并隐藏标准错误输出"
-                },
-                "gocph.忽略标准错误": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "启用后，非空标准错误不会导致测试失败"
-                },
-                "gocph.编译参数": {
+                "gocph.Go运行方式": {
                     "type": "string",
+                    "order": 1,
+                    "default": "标准编译",
+                    "enum": [
+                        "标准编译",
+                        "关闭优化和内联",
+                        "开启竞态检测",
+                        "去掉调试信息",
+                        "自定义"
+                    ],
+                    "enumItemLabels": [
+                        "标准编译",
+                        "关闭优化和内联",
+                        "开启竞态检测",
+                        "去掉调试信息",
+                        "自定义"
+                    ],
+                    "enumDescriptions": [
+                        "go build：正常编译。",
+                        "go build -gcflags \"all=-N -l\"：断点和变量观察更准确，运行更慢，适合配合调试器。",
+                        "go build -race：检查并发读写冲突，运行明显更慢。Windows 上需要本机有 C 编译器（MinGW）。",
+                        "go build -ldflags \"-s -w\"：生成的程序更小，运行速度不变。",
+                        "使用下面「Go编译参数」里填写的参数。"
+                    ],
+                    "markdownDescription": "编译 Go 题目时用的方式。选「自定义」时使用下面的 `Go编译参数`。"
+                },
+                "gocph.Go编译参数": {
+                    "type": "string",
+                    "order": 2,
                     "default": "",
-                    "description": "编译 Go 文件时传递的额外参数，用空格分隔"
+                    "markdownDescription": "仅在 `Go运行方式` 选「自定义」时使用：写在 `go build` 之后、文件名之前的参数，用空格分隔，例如 `-gcflags=all=-N -tags local`。"
                 },
                 "gocph.Go命令": {
                     "type": "string",
+                    "order": 3,
                     "default": "go",
-                    "description": "用于编译 .go 文件的命令"
+                    "markdownDescription": "编译 Go 用的命令。`go` 不在 PATH 里时填完整路径，例如 `C:\\Go\\bin\\go.exe`。"
+                },
+                "gocph.超时时间": {
+                    "type": "number",
+                    "order": 10,
+                    "default": 10000,
+                    "minimum": 1,
+                    "markdownDescription": "每个用例最多运行多少毫秒，超过就停止并判为超时。"
+                },
+                "gocph.忽略标准错误": {
+                    "type": "boolean",
+                    "order": 11,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，程序往标准错误输出写东西（例如 `dbg` 的调试信息）不影响判定。关掉后，标准错误不为空就判这个用例失败。无论开关，标准错误都显示在面板里每个用例的「标准错误」区域。"
+                },
+                "gocph.编译成功时隐藏警告": {
+                    "type": "boolean",
+                    "order": 12,
+                    "default": true,
+                    "markdownDescription": "编译成功时不弹出编译器的警告信息。关掉后，有警告就在「输出」面板里显示。"
                 },
                 "gocph.自动显示结果面板": {
                     "type": "boolean",
+                    "order": 20,
                     "default": true,
-                    "description": "打开关联测试的文件时自动显示结果面板"
-                },
-                "gocph.Companion端口": {
-                    "type": "number",
-                    "default": 27121,
-                    "description": "Competitive Companion 监听端口（默认 27121，与 CPH 兼容）"
+                    "markdownDescription": "打开题目文件时，自动切到 GoCPH 结果面板。"
                 },
                 "gocph.自动折叠骨架": {
                     "type": "boolean",
+                    "order": 21,
                     "default": true,
-                    "description": "插入 cp / cpf / tt / ttf / ttna 模板后，自动折叠 // #region main 骨架代码"
+                    "markdownDescription": "插入 `cp` / `cpf` / `tt` / `ttf` / `ttna` 模板后，自动折叠 `// #region main` 骨架，只留下 `solve()`。"
+                },
+                "gocph.Companion端口": {
+                    "type": "number",
+                    "order": 30,
+                    "default": 27121,
+                    "markdownDescription": "浏览器插件 [Competitive Companion](https://github.com/jmerle/competitive-companion) 推送题目的端口。默认 27121，和 CPH 插件相同；两个插件同时装时改成别的端口，并在 Competitive Companion 里同步修改。"
                 }
             }
         }

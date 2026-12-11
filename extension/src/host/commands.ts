@@ -1,7 +1,8 @@
 /**
- * 命令面板 / 快捷键入口：runAllTests (Alt+1)、stopTests (Alt+2)、copyCode (Alt+3)
+ * 命令面板 / 快捷键入口：runAllTests (Alt+1)、stopTests (Alt+2)、toggleDebug (Alt+3)
  */
 import * as vscode from 'vscode';
+import { toggleDebugLines, type DebugLanguage } from './editor/debugLines';
 import type { ActiveFileTracker } from './editor/activeFile';
 import type { JudgeSession } from './judge/session';
 import { logger } from './logger';
@@ -26,15 +27,52 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
             panel.notify('已请求停止运行测试', 'info');
         }),
 
-        vscode.commands.registerCommand('gocph.copyCode', async () => {
-            const editor = vscode.window.activeTextEditor;
-            if (!editor) {
-                return;
-            }
-            await vscode.env.clipboard.writeText(editor.document.getText());
-            panel.notify('代码已复制到剪贴板', 'success');
-        }),
+        vscode.commands.registerCommand('gocph.toggleDebug', () => toggleDebug()),
     ];
+}
+
+/** 当前文件的语言是否支持 Alt+3；其他语言返回 undefined */
+function debugLanguageOf(document: vscode.TextDocument): DebugLanguage | undefined {
+    if (document.languageId === 'go') {
+        return 'go';
+    }
+    if (document.languageId === 'cpp') {
+        return 'cpp';
+    }
+    return undefined;
+}
+
+/** Alt+3：把当前文件的调试代码整体注释 / 取消注释，一次撤销即可还原 */
+async function toggleDebug(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+        return;
+    }
+    const language = debugLanguageOf(editor.document);
+    if (!language) {
+        void vscode.window.setStatusBarMessage('GoCPH: 只支持 Go 和 C++ 文件', 3000);
+        return;
+    }
+
+    const document = editor.document;
+    const before = Array.from({ length: document.lineCount }, (_, i) => document.lineAt(i).text);
+    const result = toggleDebugLines(before, language);
+    if (result.action === 'none') {
+        void vscode.window.setStatusBarMessage('GoCPH: 没有找到调试代码', 3000);
+        return;
+    }
+
+    await editor.edit((builder) => {
+        result.lines.forEach((line, i) => {
+            if (line !== before[i]) {
+                builder.replace(document.lineAt(i).range, line);
+            }
+        });
+    });
+
+    const verb = result.action === 'commented' ? '已注释' : '已取消注释';
+    const block = result.block ? '和 dbg 函数' : '';
+    void vscode.window.setStatusBarMessage(`GoCPH: ${verb} ${result.calls} 行调试代码${block}`, 3000);
 }
 
 /**

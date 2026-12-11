@@ -7,7 +7,9 @@
 ## 功能
 
 - **样例测试**：读取 `main_test.go` 中的用例，编译并逐个运行 `main.go`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
-- **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。
+- **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。stderr 按颜色码上色，颜色跟随 VS Code 主题；输入没读完时会提醒还剩哪些数据。
+- **调试输出**：模板自带 `dbg(a, b[i], f(x))`，打印行号、参数原文和值（结构体带字段名、map 按 key 排序）。`Alt+3` 把所有 `dbg` 调用行和 `dbg` 函数本身一起注释 / 取消注释，提交前按一下即可。
+- **读取失败即停**：读不到值或类型不对时，程序立刻退出，面板里显示是读第几个值时失败、期望什么类型。
 - **Competitive Companion**：内置监听端口（默认 27121，与 CPH 兼容），浏览器插件一点即可生成题目目录、`main.go` 与带样例的 `main_test.go`。
 - **代码片段**：166 条 Go 竞赛片段，按类别分层放在 `snippets/` 目录下分开维护，含五个主模板和常用算法模板（并查集、线段树、树链剖分、最短路、数位 DP、后缀数组、AC 自动机、凸包等）。
 - **自动折叠骨架**：插入模板后自动折叠 `// #region main` 里的 IO 骨架，只留下 `solve()`，且不打断 snippet 的 tabstop 跳转。
@@ -31,7 +33,7 @@
 | --- | --- |
 | `Alt+1` | GoCPH: 运行所有测试 |
 | `Alt+2` | GoCPH: 停止运行测试 |
-| `Alt+3` | GoCPH: 复制代码 |
+| `Alt+3` | GoCPH: 注释 / 取消注释调试代码 |
 
 ## 主要代码片段
 
@@ -90,16 +92,19 @@ snippets/
 
 ## 配置项
 
+在 VS Code 设置里搜索 `@ext:funcdfs.gocph` 可以看到全部配置，每项都有说明。
+
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
+| `gocph.Go运行方式` | `标准编译` | 下拉选择：标准编译 / 关闭优化和内联（`-gcflags "all=-N -l"`）/ 开启竞态检测（`-race`）/ 去掉调试信息（`-ldflags "-s -w"`）/ 自定义 |
+| `gocph.Go编译参数` | `""` | 仅「自定义」时使用，写在 `go build` 之后的参数 |
+| `gocph.Go命令` | `go` | 编译 Go 用的命令 |
 | `gocph.超时时间` | `10000` | 单个用例运行超时（毫秒） |
-| `gocph.Go命令` | `go` | 编译 `.go` 文件使用的命令 |
-| `gocph.编译参数` | `""` | 编译时附加的参数，空格分隔 |
-| `gocph.编译成功时隐藏警告` | `true` | 编译成功时忽略并隐藏 stderr |
-| `gocph.忽略标准错误` | `false` | 开启后非空 stderr 不判为失败 |
-| `gocph.自动显示结果面板` | `true` | 打开关联测试的文件时自动展开面板 |
-| `gocph.Companion端口` | `27121` | Competitive Companion 监听端口 |
+| `gocph.忽略标准错误` | `true` | 打开时 stderr（如 `dbg` 输出）不影响判定；关掉后 stderr 非空判失败 |
+| `gocph.编译成功时隐藏警告` | `true` | 编译成功时不弹出编译器警告 |
+| `gocph.自动显示结果面板` | `true` | 打开题目文件时自动切到结果面板 |
 | `gocph.自动折叠骨架` | `true` | 插入模板后自动折叠 `// #region main` |
+| `gocph.Companion端口` | `27121` | Competitive Companion 监听端口 |
 
 ## 开发
 
@@ -122,7 +127,7 @@ src/
 │   ├── panel/          侧边栏 Webview 宿主（HTML、消息收发与缓冲）与消息分发
 │   ├── judge/          编译 → 运行 → 比对；compile / run / compare 是纯 Node 逻辑，session 负责推送结果
 │   ├── problem/        题目文件格式：目录规则 layout、模板 template、main_test.go 读写 testFile、建题 create
-│   ├── editor/         编辑器集成：跟随活动文件、最近文件、region 折叠、模板自动折叠
+│   ├── editor/         编辑器集成：跟随活动文件、最近文件、region 折叠、模板自动折叠、Alt+3 切换调试代码
 │   ├── companion/      Competitive Companion 本地服务
 │   ├── commands.ts     Alt+1 / Alt+2 / Alt+3
 │   └── settings.ts     用户设置的类型化读取

@@ -526,6 +526,24 @@ a:hover {
     font-variant-numeric: tabular-nums;
 }
 
+/* 输入没读完：标题上一个小标记，展开后一行完整提醒 */
+.unread-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--g-warn);
+}
+
+.unread-hint {
+    margin: 6px 0;
+    padding: 4px 8px;
+    border-radius: var(--g-r);
+    background: var(--g-tint-warn);
+    color: var(--g-warn);
+    font-size: var(--g-fs);
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
 .case-actions {
     display: flex;
     align-items: center;
@@ -778,6 +796,33 @@ a:hover {
     background: var(--g-tint-fail);
     color: var(--g-fail);
 }
+
+/* --------------------------------------------------------------------------
+   标准错误的 ANSI 颜色：直接用 VS Code 终端的主题色，深色 / 浅色主题自动跟随
+   -------------------------------------------------------------------------- */
+
+.ansi-box .diff-line .content {
+    color: var(--g-fg-2);
+}
+
+.ansi-fg-0 { color: var(--vscode-terminal-ansiBlack); }
+.ansi-fg-1 { color: var(--vscode-terminal-ansiRed); }
+.ansi-fg-2 { color: var(--vscode-terminal-ansiGreen); }
+.ansi-fg-3 { color: var(--vscode-terminal-ansiYellow); }
+.ansi-fg-4 { color: var(--vscode-terminal-ansiBlue); }
+.ansi-fg-5 { color: var(--vscode-terminal-ansiMagenta); }
+.ansi-fg-6 { color: var(--vscode-terminal-ansiCyan); }
+.ansi-fg-7 { color: var(--vscode-terminal-ansiWhite); }
+.ansi-fg-8 { color: var(--vscode-terminal-ansiBrightBlack); }
+.ansi-fg-9 { color: var(--vscode-terminal-ansiBrightRed); }
+.ansi-fg-10 { color: var(--vscode-terminal-ansiBrightGreen); }
+.ansi-fg-11 { color: var(--vscode-terminal-ansiBrightYellow); }
+.ansi-fg-12 { color: var(--vscode-terminal-ansiBrightBlue); }
+.ansi-fg-13 { color: var(--vscode-terminal-ansiBrightMagenta); }
+.ansi-fg-14 { color: var(--vscode-terminal-ansiBrightCyan); }
+.ansi-fg-15 { color: var(--vscode-terminal-ansiBrightWhite); }
+.ansi-bold { font-weight: 600; }
+.ansi-dim { opacity: 0.7; }
 
 /* --------------------------------------------------------------------------
    加载指示

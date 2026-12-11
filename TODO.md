@@ -4,123 +4,201 @@
 
 目标：同一个插件、同一个结果面板。打开 Go 文件就按 Go 处理，打开 C++ 文件就按 C++ 处理，两种语言共用同一套目录结构，各有各的模板、片段和编译方式。
 
-状态：还没有开始实现。设计上的问题都已经确定，可以开始实现。
+状态：设计已全部确定（2026-12-11），按下面「发布计划」分四个版本实现。
 
-### 为什么可以做
+前提：本机要有 C++ 编译器。2026-12-09 检查过，这台电脑找不到 `g++` / `clang++`。Windows 装 WinLibs MinGW-w64（UCRT）：`winget install BrechtSanders.WinLibs.POSIX.UCRT`。
 
-插件的核心流程不依赖 Go：把一个源文件编译成程序，逐个用例喂入输入，比较输出，把结果显示在面板里。这部分可以直接给 C++ 用。
+---
 
-### 设置（已确定）
+## 一、语言判定
 
-设置使用 VS Code 自带的「扩展设置」页面，不做侧边栏里的设置页。这个页面在插件的详情页里可以打开，在设置里搜索 `@ext:funcdfs.gocph` 也能看到。
+- 侧边栏、运行、折叠、`Alt+3`，全部按**当前打开文件的后缀**决定语言：`.go` 按 Go，`.cpp` 按 C++。两种语言永远同时可用。
+- 设置里的「接题语言」只决定浏览器接题时生成 `main.go` + `main_test.go` 还是 `main.cpp` + `main_test.cpp`。
+- 片段由 VS Code 按 languageId 自动区分，不受设置影响。
+- `activationEvents` 增加 `onLanguage:cpp`。
 
-设置页的前三块：
+## 二、设置
 
-1. **启用哪种语言**：在 Go 和 C++ 之间选择。选哪种语言，接题、模板、片段和编译就都用哪种语言的。
-2. **C++ 的编译设置**：一个「编译参数」输入框，有默认值，见下面「C++ 的编译参数」。
-3. **Go 的编译设置**：一个「运行」下拉框，预先放好几个常用的选项，每个选项都写清楚它的具体行为。
+使用 VS Code 自带的「扩展设置」页面（`@ext:funcdfs.gocph`），不做侧边栏设置页。顺序：
 
-Go 的下拉框里的选项：
+1. **接题语言**：Go / C++。
+2. **C++ 编译器**：默认空 = 按系统自动选（Windows / Linux 用 `g++`，Mac 用 `clang++`）。
+3. **C++ 编译参数**：默认空 = 用插件内置的当前系统默认值（见第三节）；填了就完全按填的来，不与默认值合并。说明里列出三个系统的默认值。
+4. **C++ 预设**：标准（默认）/ 加 sanitizer（只在 Linux、Mac 生效，追加 `-fsanitize=address,undefined -fno-sanitize-recover`）。
+5. **Go 运行方式**：下拉框
 
-| 选项 | 实际执行的命令 | 行为 |
-| --- | --- | --- |
-| 标准编译（默认） | `go build` | 正常编译 |
-| 关闭优化和内联 | `go build -gcflags "all=-N -l"` | 调试时用，断点和变量观察更准确，运行更慢 |
-| 开启竞态检测 | `go build -race` | 检查并发问题，运行更慢 |
-| 去掉调试信息 | `go build -ldflags "-s -w"` | 生成的程序更小，运行速度不变 |
-| 自定义 | 在单独的输入框里填写 `go build` 之后的参数 | 预置选项都不合适时自己写 |
+   | 选项 | 实际执行的命令 | 行为 |
+   | --- | --- | --- |
+   | 标准编译（默认） | `go build` | 正常编译 |
+   | 关闭优化和内联 | `go build -gcflags "all=-N -l"` | 调试用，断点和变量更准确，运行更慢 |
+   | 开启竞态检测 | `go build -race` | 检查并发问题，运行更慢 |
+   | 去掉调试信息 | `go build -ldflags "-s -w"` | 程序更小，速度不变 |
+   | 自定义 | 用下面「Go 编译参数」 | 预置都不合适时自己写 |
 
-选「自定义」时才显示填写参数的输入框。预置的几个以后可以继续增加。
+6. **Go 编译参数**：仅在「自定义」时使用。
+7. 其余已有选项（超时时间、结果面板、Companion 端口、自动折叠……）排在后面，逐个补清晰说明。
+8. **忽略标准错误**：保留，**默认改为打开**。打开时 stderr 不影响判定；关掉时 stderr 非空就判失败。stderr 一律显示在面板里每个用例已有的 stderr 区域。
 
-其余已有的选项（超时时间、结果面板、浏览器接题等）排在后面，每个都补上清晰的说明。
+## 三、C++ 编译与运行
 
-### C++ 的用例存放在哪里（已确定）
+实际命令：`<编译器> <编译参数> <插件自动添加的选项> main.cpp -o <程序>`。插件自动添加的选项：`-include` 预编译汇总头、`-I` 插件自带头文件目录。
 
-和 Go 使用相同的文件层级。题目目录下，`main.cpp` 是代码，`main_test.cpp` 存放用例，两者的配对关系与 `main.go` 和 `main_test.go` 相同。
+默认编译参数（以 tourist 的参数为基础，标准改 `c++2b`，去掉 `-DLOCAL`）：
 
-- 浏览器接题时，按选中的语言生成 `main.go` 与 `main_test.go`，或者 `main.cpp` 与 `main_test.cpp`，目录结构不变。
-- 面板读写 `main_test.cpp` 里的用例，用法和 Go 一样：可以添加、修改、删除用例，再重新运行。
-- `main_test.cpp` 不参与编译，只用来保存用例。插件直接把编译出的程序逐个用例运行。
+- **Windows（g++）**
 
-用例在 `main_test.cpp` 里的写法沿用 Go 那边 `C(输入, 期望输出)` 的形式，用 C++ 的原始字符串书写，例如 `C(R"(输入)", R"(期望输出)")`。
+  ```
+  -std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wlogical-op -Wshift-overflow=2 -Wduplicated-cond -Wcast-qual -Wcast-align -D_GLIBCXX_DEBUG -fmax-errors=1 -Wl,--stack=536870912
+  ```
 
-### C++ 的编译参数
+- **Linux（g++）**：同上去掉 `-Wl,--stack=...`；运行程序时通过 `sh -c 'ulimit -s unlimited && exec ./prog'` 启动。
+- **Mac（clang++）**
 
-设置里的「编译参数」有一个默认值，来自 `funcdfs/Algorithm` 仓库里 `win.sh` 使用的编译选项。实际执行的命令是 `g++ <编译参数> <插件自动添加的选项> main.cpp -o <输出的程序>`。
+  ```
+  -std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wshift-overflow -Wcast-qual -Wcast-align -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG -ferror-limit=1 -Wl,-stack_size,0x20000000
+  ```
 
-默认值：
+  Mac 没有 `<bits/stdc++.h>`，插件自带一份（基于 `funcdfs/Algorithm` 的 `Faster/stdc++_original.h`）放进 `-I` 目录。栈参数与 sanitizer 能否共存，在 CI 上验证；不能共存时 sanitizer 预设去掉栈参数。
 
+### 预编译头
+
+- 汇总头 = `<bits/stdc++.h>` + `dbg.h`，预编译一次存在插件的 globalStorage。
+- 缓存键 = 编译器路径与版本 + 最终编译参数 + 头文件内容的哈希。任一变化自动重建。
+- 首次重建时面板显示「正在预编译头文件」。
+- GCC 用 `.gch`，clang 用 `.pch`；两者都通过 `-include <汇总头>` 自动命中。实现时验证失效时是报错还是静默忽略，并做好自动重建。
+
+## 四、`main_test.cpp`
+
+按 C++ 自己的写法，本身是合法 C++（编辑器不报错），不参与编译；插件按 `cases = {` 和 `};` 定位用例区域读写。每个用例上下留两三行空行，方便手动复制修改。头部注释和末尾白板格式与 Go 相同。
+
+```cpp
+// Contest: Codeforces Round 900 (Div. 2) - C. Xxx
+// URL: https://codeforces.com/contest/xxxx/problem/C
+// 本文件由 GoCPH 维护：只保存用例和白板，不参与编译。
+// 用例可以在 GoCPH 面板里修改，也可以直接改下面的 cases。
+
+#include <string>
+#include <vector>
+
+struct Case {
+    std::string in;   // 输入
+    std::string out;  // 期望输出
+};
+
+std::vector<Case> cases = {
+
+
+
+    // ---------- 用例 1 ----------
+    {
+        R"(
+3
+1 2 3
+)",
+        R"(
+6
+)",
+    },
+
+
+
+    // ---------- 用例 2 ----------
+    {
+        R"(
+...
+)",
+        R"(
+...
+)",
+    },
+
+
+
+};
+
+/*
+白板
+*/
 ```
--std=c++2b -Wno-string-compare -Wno-deprecated-array-compare -Wall -Wextra -fno-inline -Wformat=2 -Wfloat-equal -Wshift-overflow -Wcast-qual -Wcast-align -O2 -Wl,--stack=536870912 -Wlogical-op -Wshift-overflow=2 -Wduplicated-cond -fmax-errors=1 -pedantic -Wconversion -Wno-conversion -D_GLIBCXX_DEBUG
-```
 
-`win.sh` 里还有一项与上面的默认值不同：它用 `-D LOCAL` 打开本地调试。按照本文件的做法，这一项已经不需要，所以没有放进默认值。另外有两项实现时再决定怎么处理：
-- Windows 下把栈大小设为 512MB，这一项在其他系统上的写法不一样。`mac.sh` 用的是 `clang++`，没有这一项。
-- `-D_GLIBCXX_DEBUG` 会打开标准库的调试检查，出错的提示更清楚，但运行会更慢。
+- 面板写回时「用例 N」按顺序重新编号。
+- 用例内容含 `)"` 时自动改用 `R"gocph(...)gocph"`。
 
-### dbg 的用法（已确定）
+## 五、dbg 与 `Alt+3`
 
-要达到的效果：
+### `Alt+3` = 切换调试行的注释（Go 和 C++ 都是）
 
-- **本地运行时带 dbg**：在本机编译运行时，`dbg(...)` 正常工作，把调试信息打印出来。
-- **复制到评测机后不带 dbg**：按 `Alt+3` 复制出来的代码里没有调试功能，评测机上不会输出任何调试信息。
-- **代码里一直保留 `dbg(...)` 的调用**：写题时直接写 `dbg(...)`，不需要在提交前手动删除。
-- **模板里没有 `#ifdef LOCAL`**，编译参数里也没有 `-D LOCAL`。
-- **不需要配置**：打开任意一个 `.cpp` 文件，插入模板后 `dbg(...)` 就能用，不用为每个文件单独设置。
+- 不再复制代码，提交时用户自己手动复制。
+- 调试行：去掉缩进后以 `dbg(` 开头的整行；C++ 另外包括 `eprint(`、`eprintln(`。和其他代码写在同一行的、跨多行的调用不处理。
+- 规则：文件里只要还有一行没注释的调试行，就全部注释；已经全部注释，就全部取消注释。注释统一写成 `// dbg(...)`，取消时只认这种写法。
+- **Go 额外处理 `dbg` 函数本身**：从 `func dbg(` 到其后第一个只有 `}` 的行，整段跟调用行一起切换。骨架里加 `var _, _ = runtime.Caller, strings.Index` 保证导入始终被使用。切换后重新折叠骨架。
 
-建议的实现方式，实现时再验证：
+### C++ 的 `dbg.h`
 
-- **本地**：`dbg.h` 由插件自带。编译时插件自动让 `dbg(...)` 可用，代码里不需要写 `#include`。这一步完全由插件处理，不出现在设置的「编译参数」里。
-- **复制时**：按 `Alt+3` 时，插件生成一份去掉 `dbg(...)` 调用的版本放进剪贴板，文件本身的内容不变。
-- **复制前检查**：插件按评测机的方式把这份去掉 `dbg` 的代码编译一次，也就是不提供 `dbg.h`。编译不过时提醒，避免提交后才发现。
-- **需要知道的情况**：如果不通过 `Alt+3`，而是手动全选复制文件里的内容，复制出来的是带 `dbg(...)` 调用、但没有 `dbg.h` 的代码，在评测机上会因为 `dbg` 没有定义而编译失败。
+- 来源：`funcdfs/Algorithm` 的 `Faster/win_dbg.h`（改自 sharkdp/dbg-macro）。**用 C++23 重写成完整优化版**，不是精简版。
+- 插件自带，本地编译时通过预编译汇总头自动可用，代码里不写 `#include`，模板里没有 `#ifdef LOCAL`。
+- 输出格式与 Go 一致：`L12: [x]={3} [v]={1, 2, 3}`，只写到 stderr。
+- 提供 `dbg(...)`（返回最后一个参数，可写在表达式里）、`eprint(...)`、`eprintln(...)`。
+- 支持：基本类型、`string` / `string_view` / `char`、`__int128`、`pair`、`tuple`、所有可遍历容器（可嵌套）、`optional`、`variant`、`bitset`、C 数组、带 `operator<<` 的自定义类型；容器过长时截断并显示长度。
+- 不要文件路径、类型名、`#pragma message` 警告。
 
-本地运行时，`dbg(...)` 的输出写到标准错误输出，而插件现在把有标准错误输出的运行算作失败（除非打开了「忽略标准错误」）。实现时需要让 `dbg(...)` 的输出不算作失败。Go 模板里记录读取数量的那一行也写到标准错误输出，同样需要处理。
+### 颜色（Go 和 C++ 统一）
 
-### 预编译头文件（已确定）
+- `dbg` 始终输出 16 色标准 ANSI 码：行号、变量名、值、分隔符各一种颜色。
+- 面板的 stderr 区域解析 SGR 颜色码，映射到 VS Code 主题变量 `--vscode-terminal-ansi*`，深色 / 浅色主题自动跟随；其他转义码去掉。
 
-`dbg.h` 和 `<bits/stdc++.h>` 这类头文件提前编译好，之后每次编译题目时直接使用，减少等待时间。
+### Go 骨架改进
 
-建议的实现方式，实现时再验证：
+- `dbg` 增强：加颜色；map 按 key 排序打印；结构体带字段名打印；显示行号与变量名。
+- 读取失败：不再只打印一行，直接退出，并在面板里显示「读第几个值时失败、期望什么类型」。
+- 骨架是折叠的，可以随意加东西，以写起来顺手为准。
 
-- 生成一个汇总头文件，内容是 `<bits/stdc++.h>`，并把它预编译一次，存放在插件的缓存目录里。
-- 编译题目时让编译器自动带上这个汇总头文件。这样题目代码里即使不写任何 `#include` 也能编译，模板可以更短。
-- 预编译的结果只在编译参数完全相同时才有效。缓存按「编译器版本、编译参数、头文件内容」区分；用户修改了「编译参数」，或者编译器升级后，插件自动重新预编译一次。
-- 需要验证：预编译结果失效时，编译器是报错还是悄悄忽略；如何发现并自动重建。
+## 六、C++ 模板
 
-### C++ 的模板和片段
+以用户自己的模板（`funcdfs/Algorithm` 的 `Z_config/vscode/algorithm_cpp.json` 里的 `cp`、`tt`、`ttna`）为准，保留所有 define、Go 风格类型别名、`operator>>` / `operator<<`、`__init_io`、`Min` / `Max`、`#pragma region github_funcdfs` 折叠区。只改：
 
-参考 <https://github.com/funcdfs/Algorithm> 里现有的内容：
+- 删掉 `#ifdef LOCAL ... #endif` 一段（`dbg` 由插件提供，提交前 `Alt+3` 注释）。
+- `operator<<` 参数改为 `const` 引用，支持输出临时值。
+- 删掉 `print` / `println` 宏，改用 C++23 的 `std::print` / `std::println`（用法不变，不再和 `std::print` 冲突）。
+- `tt`、`ttna` 里的 `dbg(_case);` 保留。
+- 自动折叠增加识别 `#pragma region github_funcdfs` / `#pragma endregion github_funcdfs`。
 
-- **模板**：`Z_config/vscode/algorithm_cpp.json` 里的 `cp`、`tt`、`ttna`。模板用 `#pragma region github_funcdfs` 和 `#pragma endregion github_funcdfs` 包住读写输入输出的部分，结构和 Go 的模板一样，可以沿用自动折叠。搬到插件时，模板里关于头文件的部分按上面「自动启用 dbg.h」和「预编译头文件」的做法调整。
-- **片段**：同一个文件里还有另外 60 多个 C++ 片段，包括并查集、优先队列、排序、二分、字符串哈希、KMP、快速读写等。
-- **补全与 Tab 的行为**：给 C++ 设置和 Go 相同的默认行为。
+## 七、C++ 片段库
 
-C++ 片段的起点是这个仓库里现有的模板和片段：先把它们直接搬过来作为第一步，之后按需要补充。
+- 放在 `extension/snippets/cpp/`，类别目录与 Go 一致（`dp`、`graph`、`math`、`data-structure`、`string` ……）。
+- 来源：用户自己的 57 个片段 + `the-tourist/algo` 的代码**直接搬过来**（用户自用工具，已确认可以照抄），在此基础上按用户风格补充扩写。重复的合并，目标约 150 个。
+- 同一算法 Go 与 C++ 用相同前缀。
+- 每个片段说明写「做什么」和「怎么用」。
+- 补全与 Tab 的默认行为给 C++ 也设一份，和 Go 相同。
+- 测试：每个片段放进模板里实际编译一次。
 
-### 需要改的地方
+## 八、要改的代码
 
-| 现在写死成 Go 的地方 | 支持 C++ 后 |
+| 现在写死成 Go 的地方 | 改成 |
 | --- | --- |
-| 编译命令固定是 `go build` | 按语言选择编译命令，C++ 用 `g++` 和设置的编译参数 |
-| 用例存在 `main_test.go` 里 | 再支持从 `main_test.cpp` 读写用例 |
-| 只认 `.go` 文件，以及 `main.go` 与 `main_test.go` 的配对 | 再认 `.cpp` 文件，以及 `main.cpp` 与 `main_test.cpp` 的配对 |
-| 模板和片段全是 Go 写法 | 增加一套 C++ 的模板和片段 |
-| 浏览器接题生成 `main.go` | 按选中的语言生成 Go 或 C++ 的文件 |
-| 补全与 Tab 的默认设置只对 Go 生效 | 给 C++ 设置同样的一份 |
-| 自动折叠只识别 `// #region main` | 再识别 C++ 模板的 `#pragma region github_funcdfs` |
+| `judge/compile.ts` 固定 `go build` | 按语言选编译命令；C++ 加预编译头和 `-I` |
+| `judge/run.ts` 直接运行程序 | Linux 下 C++ 用 `ulimit -s unlimited` 包一层 |
+| `problem/testFile.ts` 只解析 `main_test.go` | 每种语言一个用例文件读写实现 |
+| `problem/layout.ts` 只认 `.go` 和 `main.go` / `main_test.go` | 再认 `.cpp` 和 `main.cpp` / `main_test.cpp` |
+| `problem/create.ts` 接题只生成 Go | 按「接题语言」生成 |
+| `editor/autoFold.ts` 只识别 `// #region main` | 再识别 `#pragma region github_funcdfs` |
+| `commands.ts` 的 `copyCode` | 换成「切换调试行注释」 |
+| `settings.ts` / `package.json` | 第二节的设置 |
+| 片段与补全默认设置只对 Go | 加一份 C++ |
+| 面板 stderr 区域纯文本 | 解析 ANSI 颜色 |
 
-### 实施步骤
+先把语言相关的部分抽成每种语言一份的配置（文件后缀、源文件与用例文件名、编译、用例读写、模板、折叠标记、调试行规则），Go 先迁移到这份配置且行为不变，再加 C++。
 
-1. 整理插件登记的设置项：分组、补说明，加上语言选择、C++ 的编译参数和 Go 的「运行」下拉框。这一步不依赖 C++，可以先做。
-2. 把语言相关的部分整理成每种语言一份的配置：文件类型、编译命令、用例的存放方式、模板和片段的位置。
-3. 让现有的 Go 流程改走这份配置，保证行为不变。
-4. 按 Go 的配置补一份 C++ 的配置，包括编译、用例的读写、浏览器接题和自动折叠。
-5. 实现头文件的预编译。
-6. 把 `funcdfs/Algorithm` 里的 C++ 模板和片段搬过来，并按新的头文件做法调整模板。
-7. 给 C++ 设置补全与 Tab 的默认行为。
-8. 在 `extension/README.md` 和仓库首页 README 里补充设置的用法和 C++ 的用法。
+## 九、发布计划
 
-### 前提
+1. **3.2（只动 Go）✅ 代码已完成（2026-12-11），未发版**：设置项整理、「忽略标准错误」默认打开、stderr 颜色、Go `dbg` 增强与颜色、`Alt+3` 切换、读取失败提示、`gocph read=N` 从 stderr 移除并改为「输入没读完」提醒。
+   - 语言配置抽象挪到 3.3：等有了 C++ 这第二种语言再抽，避免只有一种实现时抽错形状。
+   - 设置里的「接题语言」和 C++ 相关项也随 3.3 一起加。
+2. **3.3**：语言配置抽象 + C++ 跑起来：编译、`main_test.cpp`、接题、自动折叠、三个模板、Linux 的 `ulimit`。
+3. **3.4**：新 `dbg.h`、预编译头、Mac 的 `bits/stdc++.h`。
+4. **3.5**：C++ 片段库。
 
-使用 C++ 需要本机装有 C++ 编译器。2026-12-09 检查过，这台电脑的命令行里找不到 `g++`、`gcc` 和 `clang++`，需要先安装，例如安装 MinGW-w64。
+## 十、测试
+
+- GitHub Actions 跑 Windows、Linux、Mac 三个系统：实际编译模板、`dbg.h`、全部片段，并跑通一道样例题。
+- 单元测试覆盖：`main_test.cpp` 读写往返、`Alt+3` 切换规则（含 Go 的 `dbg` 函数整段）、ANSI 解析、预编译缓存键。

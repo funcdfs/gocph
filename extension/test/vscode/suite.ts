@@ -178,6 +178,24 @@ export async function run(): Promise<void> {
         }
     });
 
+    await test('Alt+3（gocph.toggleDebug）注释 / 取消注释 dbg，一次撤销即可还原', async () => {
+        const original = '// time: x\n\n' + cpBody.replace('$0', 'n := 1\n\tdbg(n)') + '\n';
+        const editor = await openGoFile(workspace, 'void/toggle/main.go', original);
+        const doc = editor.document;
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        const commented = doc.getText();
+        assert.ok(commented.includes('\t// dbg(n)'), '调用行应被注释');
+        assert.ok(commented.includes('// func dbg(args ...any) {'), 'dbg 函数应被注释');
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.strictEqual(doc.getText(), original, '再切换一次应回到原样');
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        await vscode.commands.executeCommand('undo');
+        assert.strictEqual(doc.getText(), original, '一次撤销应还原整次切换');
+    });
+
     if (failures.length > 0) {
         throw new Error(`${failures.length} 个集成测试失败: ${failures.join('; ')}`);
     }

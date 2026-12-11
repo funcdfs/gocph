@@ -11,6 +11,7 @@ import { writeProblem } from '../problem/testFile';
 import { settings } from '../settings';
 import { binaryPathFor, compile, type CompileResult } from './compile';
 import { isOutputCorrect } from './compare';
+import { extractReadMarker, unreadHint } from './readMarker';
 import { deleteBinary, killRunning, runBinary } from './run';
 
 export class JudgeSession {
@@ -98,14 +99,17 @@ export class JudgeSession {
 
     private async judgeOne(srcPath: string, binPath: string, test: TestCase): Promise<void> {
         this.panel.post({ command: 'running', srcPath, id: test.id });
-        const run = await runBinary(binPath, test.input, settings.timeoutMs());
+        const raw = await runBinary(binPath, test.input, settings.timeoutMs());
+        const { stderr, read } = extractReadMarker(raw.stderr);
+        const run = { ...raw, stderr };
 
-        const stderrFails = !settings.ignoreStderr() && run.stderr !== '';
+        const stderrFails = !settings.ignoreStderr() && run.stderr.trim() !== '';
         const crashed = (run.code !== null && run.code !== 0) || run.signal !== null || stderrFails;
         const result: RunResult = {
             ...run,
             id: test.id,
             pass: !crashed && isOutputCorrect(test.output, run.stdout),
+            unread: unreadHint(test.input, read),
         };
         logger.log('用例结果', test.id, result.pass, `${result.time}ms`);
         this.panel.post({ command: 'run-single-result', srcPath, result });
