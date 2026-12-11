@@ -7,7 +7,7 @@
 ## 功能
 
 - **样例测试**：读取 `main_test.go` / `main_test.cpp` 中的用例，编译并逐个运行 `main.go` / `main.cpp`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
-- **C++ 支持**：g++（Mac 上 clang++）编译，默认参数以 tourist 的为基础；插件自带 `gocph-dbg.h`，本地编译时自动可用，模板里不用 `#ifdef LOCAL`。Windows 上找不到 `g++` 时自动去 winget / MSYS2 的安装位置找。设置「接题语言」决定接题时生成哪种语言。
+- **C++ 支持**：g++（Mac 上 clang++）编译，默认参数以 tourist 的为基础；插件自带 `gocph-dbg.h`，本地编译时自动可用，模板里不用 `#ifdef LOCAL`。Windows 上找不到 `g++` 时自动去 winget / MSYS2 的安装位置找。设置「接题语言」决定接题时生成哪种语言。 第一次编译会把 `<bits/stdc++.h>` + `dbg.h` 预编译成头文件缓存（换编译器或改参数后自动重建），之后单次编译快一倍多；Mac 的 clang++ 没有 `<bits/stdc++.h>`，插件自带一份。
 - **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。stderr 按颜色码上色，颜色跟随 VS Code 主题；输入没读完时会提醒还剩哪些数据。
 - **调试输出**：模板自带 `dbg(a, b[i], f(x))`，打印行号、参数原文和值（结构体带字段名、map 按 key 排序）。`Alt+3` 把所有 `dbg` 调用行和 `dbg` 函数本身一起注释 / 取消注释，提交前按一下即可。
 - **读取失败即停**：读不到值或类型不对时，程序立刻退出，面板里显示是读第几个值时失败、期望什么类型。
@@ -140,7 +140,7 @@ src/
 └── webview/            React 结果面板：App 持有全部状态，components/ 只通过回调表达意图
 ```
 
-题目数据只存在用例文件里，没有额外的 json：`main_test.go` 的头部注释是元数据、`Run(t, []Case{...}, main)` 是用例、末尾块注释是白板；`main_test.cpp` 同样的头部和白板，用例在 `std::vector<Case> cases = {...}` 里（见 `problem/cppTestFile.ts`）。C++ 的 `dbg` 在 `cpp/gocph-dbg.h`，编译参数在 `judge/cppFlags.ts`。
+题目数据只存在用例文件里，没有额外的 json：`main_test.go` 的头部注释是元数据、`Run(t, []Case{...}, main)` 是用例、末尾块注释是白板；`main_test.cpp` 同样的头部和白板，用例在 `std::vector<Case> cases = {...}` 里（见 `problem/cppTestFile.ts`）。C++ 的 `dbg` 在 `cpp/gocph-dbg.h`，编译参数在 `judge/cppFlags.ts`，预编译头在 `judge/cppPch.ts`，给 clang++ 用的 `bits/stdc++.h` 在 `cpp/include/`。
 
 ## 依赖
 

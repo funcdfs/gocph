@@ -199,7 +199,7 @@ std::vector<Case> cases = {
    - 读取失败：`dbg.h` 装 terminate 处理函数，先刷出已有输出，再给中文提示，退出码 1。
    - Windows 默认参数额外加 `-static`，编译器不在 PATH 里也能运行；找编译器时会去 winget / MSYS2 的安装目录找。
    - CI 新增 extension job（Ubuntu，跑 `npm run check`，含 g++ 实际编译模板）。
-3. **3.4**：预编译头、Mac 的 `bits/stdc++.h`、CI 加 Mac。
+3. **3.4 ✅（2026-12-11）**：预编译头（缓存在 globalStorage，键=编译器+版本+参数+头文件内容）、插件自带 `bits/stdc++.h`（`-idirafter`，g++ 自带的优先）、CI 插件任务加 macOS。
 4. **3.5**：C++ 片段库（用户旧 snippets + tourist 代码，按用户风格改写）。
 
 ## 十、测试
