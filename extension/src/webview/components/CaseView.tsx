@@ -125,7 +125,7 @@ export function CaseView(props: Props) {
                             <span className="time-label">{timeText}</span>
                             {result.unread && (
                                 <span className="unread-badge" title={result.unread}>
-                                    ⚠ 输入没读完
+                                    输入没读完
                                 </span>
                             )}
                         </>
@@ -191,7 +191,7 @@ export function CaseView(props: Props) {
                         )}
                     </div>
 
-                    {result?.unread && <div className="unread-hint">⚠ {result.unread}</div>}
+                    {result?.unread && <div className="unread-hint">{result.unread}</div>}
 
                     {/* 标准错误 或 观察区，占满整行 */}
                     {stderr ? (

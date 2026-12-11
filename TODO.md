@@ -137,7 +137,7 @@ std::vector<Case> cases = {
 
 - 来源：`funcdfs/Algorithm` 的 `Faster/win_dbg.h`（改自 sharkdp/dbg-macro）。**用 C++23 重写成完整优化版**，不是精简版。
 - 插件自带，本地编译时通过预编译汇总头自动可用，代码里不写 `#include`，模板里没有 `#ifdef LOCAL`。
-- 输出格式与 Go 一致：`L12: [x]={3} [v]={1, 2, 3}`，只写到 stderr。
+- 输出格式与 Go 一致：`L12  x = 3  v = {1, 2, 3}`（字面量只打印值），只写到 stderr。
 - 提供 `dbg(...)`（返回最后一个参数，可写在表达式里）、`eprint(...)`、`eprintln(...)`。
 - 支持：基本类型、`string` / `string_view` / `char`、`__int128`、`pair`、`tuple`、所有可遍历容器（可嵌套）、`optional`、`variant`、`bitset`、C 数组、带 `operator<<` 的自定义类型；容器过长时截断并显示长度。
 - 不要文件路径、类型名、`#pragma message` 警告。

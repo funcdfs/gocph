@@ -99,10 +99,10 @@ describe.skipIf(!hasCompiler)('C++ 模板与 dbg.h', () => {
         expect(r.code).toBe(0);
         expect(r.stdout.trim()).toBe('12');
         const lines = r.stderr.split('\n');
-        expect(lines[0]).toMatch(/^L\d+: \[n\]=\{5\} \[g\[0\]\]=\{1, 2\} \[m\]=\{1: "a"\} \[pair<int, int>\{1, 2\}\]=\{\(1, 2\)\} \[string\("x,y"\)\]=\{"x,y"\}$/);
-        expect(lines.slice(1, 5)).toEqual([expect.stringMatching(/^L\d+: \[g\]=\{$/), '  {1, 2},', '  {3}', '}']);
-        expect(lines[5]).toMatch(/^L\d+: \[n \+ 1\]=\{6\}$/);
-        expect(lines[6]).toMatch(/\[big\]=\{1267650600228229401496703205376\} \[0\.1 \+ 0\.2\]=\{0\.30000000000000004\} \[true\]=\{true\} \[optional<int>\{\}\]=\{nullopt\} \['c'\]=\{'c'\}$/);
+        expect(lines[0]).toMatch(/^L\d+ {2}n = 5 {2}g\[0\] = \{1, 2\} {2}m = \{1: "a"\} {2}pair<int, int>\{1, 2\} = \(1, 2\) {2}string\("x,y"\) = "x,y"$/);
+        expect(lines.slice(1, 5)).toEqual([expect.stringMatching(/^L\d+ {2}g = \{$/), '  {1, 2},', '  {3}', '}']);
+        expect(lines[5]).toMatch(/^L\d+ {2}n \+ 1 = 6$/);
+        expect(lines[6]).toMatch(/^L\d+ {2}big = 1267650600228229401496703205376 {2}0\.1 \+ 0\.2 = 0\.30000000000000004 {2}true {2}optional<int>\{\} = nullopt {2}'c'$/);
     }, 120_000);
 
     it('读取失败时先输出已有内容，再给出中文提示，退出码 1', () => {
@@ -153,7 +153,7 @@ describe.skipIf(!hasCompiler)('C++ 模板与 dbg.h', () => {
         expect(b.ok).toBe(true);
         const r = run(b.bin, '');
         expect(r.stdout.trim()).toBe('1');
-        expect(r.stderr).toMatch(/\[v\]=\{1, 2, 3\}/);
+        expect(r.stderr).toMatch(/v = \{1, 2, 3\}/);
     }, 300_000);
 
     it.each([
@@ -181,7 +181,7 @@ describe.skipIf(!hasCompiler)('C++ 模板与 dbg.h', () => {
         expect(b.ok).toBe(true);
         const r = run(b.bin, '');
         expect(r.stdout.trim()).toBe('3');
-        expect(r.stderr).toMatch(/\[n\]=\{3\}/);
+        expect(r.stderr).toMatch(/L\d+ {2}n = 3/);
     }, 120_000);
 
     it('源文件没写 #include <bits/stdc++.h> 也能编译（预编译头 / 插件自带头文件兜底）', () => {

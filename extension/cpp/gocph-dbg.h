@@ -3,7 +3,7 @@
 // 插件编译时通过 -include 自动带上：代码里不用写 #include，也不用 #ifdef LOCAL。
 // 提交前按 Alt+3 把所有 dbg / eprint / eprintln 行注释掉，评测机上就没有任何调试代码。
 //
-//   dbg(n, a[i], f(x, y));   // L12: [n]={5} [a[i]]={3} [f(x, y)]={7}
+//   dbg(n, a[i], f(x, y));   // L12  n = 5  a[i] = 3  f(x, y) = 7
 //   int x = dbg(g(1)) + 1;   // dbg 返回最后一个参数，可以写在表达式中间
 //   eprintln("i = {}", i);   // 按 std::format 的写法打印到标准错误
 //
@@ -293,18 +293,33 @@ inline std::vector<std::string_view> split_names(std::string_view s) {
    return names;
 }
 
+/** 参数原文本身就是字面量（"HI"、'c'、42、true）时，只打印值，不再重复写一遍名字 */
+inline bool is_literal(std::string_view name) {
+   if (name.empty()) {
+      return true;
+   }
+   const char front = name.front(), back = name.back();
+   if (name.size() >= 2 && (front == '"' || front == '\'') && back == front) {
+      return true;   // "hi"、'c'
+   }
+   if (name == "true" || name == "false" || name == "nullptr") {
+      return true;
+   }
+   std::string_view num = name.front() == '-' ? name.substr(1) : name;   // 42、-1、1e9、3.14、1'000'000
+   return !num.empty() && num.front() >= '0' && num.front() <= '9' &&
+          std::ranges::all_of(num, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '\''; });
+}
+
+/** 一个参数：名字 = 值；多个参数之间空两格 */
 template <class T>
 void write_arg(std::ostream &os, std::string_view name, const T &v) {
-   os << ' ';
-   if (!name.empty()) {
-      os << COLOR_NAME << '[' << name << ']' << COLOR_RESET << '=';
+   os << "  ";
+   if (!is_literal(name)) {
+      os << COLOR_NAME << name << COLOR_RESET << COLOR_LINE << " = " << COLOR_RESET;
    }
-   // 与 Go 的 dbg 一致用 {} 包住值；容器本身已经带 {} 的不再重复
    std::ostringstream value;
    write_top(value, v);
-   const std::string text = value.str();
-   const bool braced = !text.empty() && text.front() == '{';
-   os << COLOR_VALUE << (braced ? "" : "{") << text << (braced ? "" : "}") << COLOR_RESET;
+   os << COLOR_VALUE << value.str() << COLOR_RESET;
 }
 
 template <class T> T &&last(T &&t) { return std::forward<T>(t); }
@@ -317,7 +332,7 @@ decltype(auto) last(T &&, Ts &&...ts) {
 template <class... Ts>
 decltype(auto) dbg_impl(int line, std::string_view exprs, Ts &&...args) {
    std::ostringstream os;
-   os << COLOR_LINE << 'L' << line << ':' << COLOR_RESET;
+   os << COLOR_LINE << 'L' << line << COLOR_RESET;
    const auto names = split_names(exprs);
    std::size_t i = 0;
    ((write_arg(os, i < names.size() ? names[i] : std::string_view{}, args), i++), ...);
