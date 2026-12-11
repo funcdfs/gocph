@@ -4,7 +4,7 @@
     "description": "Go / C++ 算法竞赛测试运行器：一键跑样例、对比输出、浏览器接题",
     "license": "GPL-3.0-or-later",
     "publisher": "funcdfs",
-    "version": "3.2.0",
+    "version": "3.3.0",
     "icon": "icon.png",
     "galleryBanner": {
         "color": "#00ADD8",
