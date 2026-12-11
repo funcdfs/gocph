@@ -38,6 +38,8 @@ const CLANG_FLAGS: readonly string[] = [
     '-Wformat=2',
     '-Wfloat-equal',
     '-Wconversion',
+    // clang 的 -Wconversion 连带 -Wsign-conversion，vector<int> a(n) 这种写法都会报，和 g++ 对齐关掉它
+    '-Wno-sign-conversion',
     '-Wshift-overflow',
     '-Wcast-qual',
     '-Wcast-align',
