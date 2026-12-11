@@ -1,0 +1,153 @@
+{
+	"ask": {
+		"prefix": "ask",
+		"body": [
+			"template <class... Args> int64 ask(const Args &...args) {",
+			"   int k = 0;",
+			"   ((cout << (k++ > 0 ? \" \" : \"\") << args), ...);",
+			"   cout << '\\n' << flush;   // 交互题必须立刻发出去，评测机才会回应（模板把 endl 换成了 '\\n'，不会刷新）",
+			"   int64 res = 0;",
+			"   cin >> res;",
+			"   return res;",
+			"}",
+			"$0"
+		],
+		"description": "交互题专用：ask('?', 1, 2) 把这几个值用空格隔开输出一行，立刻刷新（不等程序结束），再读回评测机回答的一个整数。"
+	},
+	"author": {
+		"prefix": "author",
+		"body": [
+			"/**",
+			" * author: https://github.com/funcdfs",
+			" * created: $CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE $CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND",
+			"**/",
+			"$0"
+		],
+		"description": "在文件开头签个名、记个创建时间（插入时自动填当前日期时间），方便以后回来考古。"
+	},
+	"grundy": {
+		"prefix": "grundy",
+		"body": [
+			"vector<int> grundy(int n, const function<vector<int>(int)> &nxt) {",
+			"   vector<int> sg(n + 1, 0);",
+			"   for (int x = 0; x <= n; x++) {",
+			"      vector<int> to = nxt(x);",
+			"      vector<bool> seen(to.size() + 1, false);   // SG 值 = 后继状态 SG 值里没出现过的最小非负整数",
+			"      for (int y : to) {",
+			"         if (sg[y] < int(seen.size())) {",
+			"            seen[sg[y]] = true;",
+			"         }",
+			"      }",
+			"      while (seen[sg[x]]) {",
+			"         sg[x]++;",
+			"      }",
+			"   }",
+			"   return sg;",
+			"}",
+			"$0"
+		],
+		"description": "SG 函数：grundy(n, nxt) 算出 0 到 n 每个状态的 SG 值，nxt(x) 列出从状态 x 走一步能到的状态（都要比 x 小）。SG 值是 0 的状态，轮到谁谁就输；多个游戏合起来看 SG 值的异或。"
+	},
+	"int128": {
+		"prefix": "int128",
+		"body": [
+			"__extension__ using int128 = __int128;   // __extension__：-pedantic 下不报警告",
+			"__extension__ using uint128 = unsigned __int128;",
+			"istream &operator>>(istream &in, int128 &x) {",
+			"   string s;",
+			"   in >> s;",
+			"   x = 0;",
+			"   bool neg = false;",
+			"   for (char c : s) {",
+			"      if (c == '-') {",
+			"         neg = true;",
+			"      } else {",
+			"         x = x * 10 + (c - '0');",
+			"      }",
+			"   }",
+			"   if (neg) {",
+			"      x = -x;",
+			"   }",
+			"   return in;",
+			"}",
+			"ostream &operator<<(ostream &out, int128 x) {",
+			"   if (x == 0) {",
+			"      return out << '0';",
+			"   }",
+			"   bool neg = x < 0;",
+			"   string s;",
+			"   while (x != 0) {",
+			"      int d = int(x % 10);   // 负数时 d 是负的，这样最小值也不会溢出",
+			"      s += char('0' + (neg ? -d : d));",
+			"      x /= 10;",
+			"   }",
+			"   if (neg) {",
+			"      s += '-';",
+			"   }",
+			"   reverse(s.begin(), s.end());",
+			"   return out << s;",
+			"}",
+			"$0"
+		],
+		"description": "128 位整数 int128（约 ±1.7e38），两个 int64 相乘不溢出。补上 cin >> / cout << （标准库不支持直接读写）。用法：int128 x; cin >> x; cout << x * x;"
+	},
+	"nim": {
+		"prefix": "nim",
+		"body": [
+			"template <class T> bool nim(const vector<T> &piles) {",
+			"   T x = 0;",
+			"   for (const T &p : piles) {",
+			"      x ^= p;",
+			"   }",
+			"   return x != 0;   // 全部异或起来不是 0，先手就赢定了",
+			"}",
+			"$0"
+		],
+		"description": "Nim 游戏：有几堆石子，两人轮流从任意一堆里拿走任意多颗，拿到最后一颗的人赢。用法：nim(piles) 返回先手是不是必胜"
+	},
+	"pbds": {
+		"prefix": "pbds",
+		"body": [
+			"#pragma push_macro(\"endl\")   // 模板把 endl 定义成了宏，调试模式下 pb_ds 内部要用 std::endl，先临时撤掉",
+			"#undef endl",
+			"#include <ext/pb_ds/assoc_container.hpp>",
+			"#include <ext/pb_ds/tree_policy.hpp>",
+			"#pragma pop_macro(\"endl\")",
+			"",
+			"template <class T> using TreeSet = __gnu_pbds::tree<T, __gnu_pbds::null_type, less<T>, __gnu_pbds::rb_tree_tag, __gnu_pbds::tree_order_statistics_node_update>;",
+			"template <class K, class V> using TreeMap = __gnu_pbds::tree<K, V, less<K>, __gnu_pbds::rb_tree_tag, __gnu_pbds::tree_order_statistics_node_update>;",
+			"/*",
+			"   TreeSet<int> st;  st.insert(x); st.erase(x);",
+			"   第 k 小（从 0 数）：*st.find_by_order(k)     比 x 小的个数：st.order_of_key(x)",
+			"   前驱（< x 的最大值）：*prev(st.lower_bound(x))   后继（> x 的最小值）：*st.upper_bound(x)",
+			"   要存重复值（多重集合）：TreeSet<pair<int, int>>，第二维放一个不重复的编号，比如插入顺序",
+			"   TreeMap<int, int> mp;  mp[k] = v;  mp.find_by_order(k)->second",
+			"*/",
+			"$0"
+		],
+		"description": "平衡树（只有 g++ 能用，基于 __gnu_pbds）：比 set 多了「查第 k 小」和「查排名」。用法：TreeSet<int> st; st.insert(x); *st.find_by_order(k) 是第 k 小（从 0 数）; st.order_of_key(x) 是比 x 小的个数"
+	},
+	"randArr": {
+		"prefix": "randArr",
+		"body": [
+			"vector<int64> randArr(int n, int64 lo, int64 hi) {",
+			"   static mt19937_64 rng(uint64(chrono::steady_clock::now().time_since_epoch().count()));",
+			"   uniform_int_distribution<int64> dist(lo, hi);",
+			"   vector<int64> a(n, 0);",
+			"   for (auto &x : a) {",
+			"      x = dist(rng);",
+			"   }",
+			"   return a;",
+			"}",
+			"$0"
+		],
+		"description": "生成一个长度为 n 的随机数组，每个数在 [lo, hi] 之间。拿来造数据，和暴力解法对拍很好用。用法：auto a = randArr(10, 1, 100);"
+	},
+	"shuffle": {
+		"prefix": "shuffle",
+		"body": [
+			"shuffle(${1:a}.begin(), ${1:a}.end(), mt19937_64(uint64(chrono::steady_clock::now().time_since_epoch().count())));$0"
+		],
+		"description": "把数组随机打乱（用当前时间当种子，每次运行都不一样）。担心有人专门造数据卡你（比如卡快排、卡哈希）的时候，打乱一下往往就没事了。"
+	}
+}

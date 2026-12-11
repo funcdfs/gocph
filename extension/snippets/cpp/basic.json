@@ -1,9 +1,472 @@
 {
+	"all": {
+		"prefix": "all",
+		"body": [
+			"${1:a}.begin(), ${1:a}.end()$0"
+		],
+		"description": "写出 a.begin(), a.end()，传给 sort、reverse 这类要一头一尾的函数。"
+	},
+	"bitAt": {
+		"prefix": "bitAt",
+		"body": [
+			"((${1:x} >> ${2:i}) & 1)$0"
+		],
+		"description": "取出 x 的第 i 位（从 0 数），结果是 0 或者 1。"
+	},
+	"bitCount": {
+		"prefix": "bitCount",
+		"body": [
+			"popcount(uint64(${1:x}))$0"
+		],
+		"description": "数一数 x 的二进制里有几个 1，x 可以是 int 或 int64（非负）。用法：int c = popcount(uint64(x));"
+	},
+	"check": {
+		"prefix": "check",
+		"body": [
+			"auto check = [&]() -> bool {",
+			"   $0",
+			"   return true;",
+			"};",
+			"cout << (check() ? \"YES\" : \"NO\") << endl;"
+		],
+		"description": "写好一个判断条件，它自动帮你输出 YES 或者 NO。在 check 里写不满足时 return false。"
+	},
+	"countIf": {
+		"prefix": "countIf",
+		"body": [
+			"int ${1:cnt} = int(count_if(${2:a}.begin(), ${2:a}.end(), [&](const auto &e) -> bool { return ${3:e > 0}; }));$0"
+		],
+		"description": "数一数数组里有几个元素满足条件。用法：把 e > 0 换成你的条件，e 是当前元素"
+	},
+	"dfs": {
+		"prefix": "dfs",
+		"body": [
+			"auto dfs = [&](this auto &&self, int u, int fa) -> void {",
+			"   $0",
+			"   for (int v : ${1:g}[u]) {",
+			"      if (v != fa) {",
+			"         self(v, u);",
+			"      }",
+			"   }",
+			"",
+			"   return;",
+			"};",
+			"dfs(${2:0}, -1);"
+		],
+		"description": "递归 dfs（C++23 写法，lambda 里用 self 调用自己），默认是树上遍历：g 是邻接表，fa 是父节点，从根 0 出发。"
+	},
+	"diff": {
+		"prefix": "diff",
+		"body": [
+			"vector<int64> ${1:d}(${2:n} + 1, 0);",
+			"auto add = [&](int l, int r, int64 v) -> void {   // 闭区间 [l, r] 整体加 v",
+			"   ${1:d}[l] += v;",
+			"   ${1:d}[r + 1] -= v;",
+			"",
+			"   return;",
+			"};",
+			"$0",
+			"for (int i = 1; i < ${2:n}; i++) {   // 全部加完后求前缀和，d[i] 就是位置 i 的最终值",
+			"   ${1:d}[i] += ${1:d}[i - 1];",
+			"}"
+		],
+		"description": "差分：给区间整体加一个数时只在两头记一笔，最后求一次前缀和算总账。用法：add(l, r, v) 给闭区间 [l, r] 加 v，全部加完后 d[i] 就是位置 i 的值"
+	},
+	"discrete": {
+		"prefix": "discrete",
+		"body": [
+			"auto ${1:vals} = ${2:a};",
+			"sort(${1:vals}.begin(), ${1:vals}.end());",
+			"${1:vals}.erase(unique(${1:vals}.begin(), ${1:vals}.end()), ${1:vals}.end());",
+			"vector<int> ${3:rk}(${2:a}.size(), 0);   // rk[i]：a[i] 是第几小（去重后，从 0 开始）",
+			"for (int i = 0; i < int(${2:a}.size()); i++) {",
+			"   ${3:rk}[i] = int(lower_bound(${1:vals}.begin(), ${1:vals}.end(), ${2:a}[i]) - ${1:vals}.begin());",
+			"}",
+			"$0"
+		],
+		"description": "离散化：把很大很稀疏的数值压缩成 0、1、2……的小下标。rk[i] 是 a[i] 排第几（从 0 开始），vals[rk[i]] 能还原原值。"
+	},
+	"dxdy4": {
+		"prefix": "dxdy4",
+		"body": [
+			"array<int, 4> dx = {-1, 1, 0, 0};",
+			"array<int, 4> dy = {0, 0, -1, 1};",
+			"$0"
+		],
+		"description": "上下左右四个方向的偏移量 dx、dy，在地图上走路时用：for (int d = 0; d < 4; d++) { int nx = x + dx[d], ny = y + dy[d]; }"
+	},
+	"dxdy8": {
+		"prefix": "dxdy8",
+		"body": [
+			"array<int, 8> dx = {0, 1, 1, 1, 0, -1, -1, -1};",
+			"array<int, 8> dy = {1, 1, 0, -1, -1, -1, 0, 1};",
+			"$0"
+		],
+		"description": "八个方向的偏移量 dx、dy，连斜着走都算上了：for (int d = 0; d < 8; d++) { int nx = x + dx[d], ny = y + dy[d]; }"
+	},
+	"fill": {
+		"prefix": "fill",
+		"body": [
+			"fill(${1:a}.begin(), ${1:a}.end(), ${2:0});$0"
+		],
+		"description": "把数组整个填成同一个值。"
+	},
+	"findIf": {
+		"prefix": "findIf",
+		"body": [
+			"auto ${1:it} = find_if(${2:a}.begin(), ${2:a}.end(), [&](const auto &e) -> bool { return ${3:e > 0}; });$0"
+		],
+		"description": "找第一个满足条件的元素，得到迭代器；找不到时等于 a.end()。下标是 it - a.begin()"
+	},
+	"fori": {
+		"prefix": "fori",
+		"body": [
+			"for (int i = ${1:0}; i < ${2:n}; i++) {",
+			"   $0",
+			"}"
+		],
+		"description": "一个最普通的循环：i 从 0 数到 n-1。"
+	},
+	"forj": {
+		"prefix": "forj",
+		"body": [
+			"for (int j = ${1:0}; j < ${2:m}; j++) {",
+			"   $0",
+			"}"
+		],
+		"description": "普通循环，循环变量叫 j：j 从 0 数到 m-1，常套在 fori 里面。"
+	},
+	"fork": {
+		"prefix": "fork",
+		"body": [
+			"for (int k = ${1:0}; k < ${2:n}; k++) {",
+			"   $0",
+			"}"
+		],
+		"description": "普通循环，循环变量叫 k：k 从 0 数到 n-1，三重循环（比如 Floyd）时用。"
+	},
+	"func": {
+		"prefix": "func",
+		"body": [
+			"auto ${1:f} = [&](${2}) -> ${3:void} {",
+			"   $0",
+			"};"
+		],
+		"description": "在函数里定义一个 lambda 小函数，按引用捕获外面所有变量。用法：auto f = [&](int x) -> int { ... }; f(3);"
+	},
+	"globalVar": {
+		"prefix": "globalVar",
+		"body": [
+			"constexpr int MAX_N = int(2e5) + 10;",
+			"constexpr int INF = 0x3f3f3f3f;   // 两个相加也不会溢出 int",
+			"constexpr int64 INF64 = 0x3f3f3f3f3f3f3f3fLL;",
+			"constexpr float64 EPS = 1e-12;",
+			"constexpr float64 PI = numbers::pi;",
+			"",
+			"int initGlobalVar = []() -> int {   // main 之前自动执行，放全局预处理",
+			"   $0",
+			"   return 0;",
+			"}();"
+		],
+		"description": "常用全局常量（数组上限、无穷大、精度、圆周率），外加一个程序启动时自动执行的全局初始化块，预处理放进去。"
+	},
+	"grid4": {
+		"prefix": "grid4",
+		"body": [
+			"for (auto [di, dj] : {pair{-1, 0}, pair{1, 0}, pair{0, -1}, pair{0, 1}}) {",
+			"   int nx = ${1:x} + di, ny = ${2:y} + dj;",
+			"   if (nx < 0 || nx >= ${3:n} || ny < 0 || ny >= ${4:m}) {",
+			"      continue;",
+			"   }",
+			"   $0",
+			"}"
+		],
+		"description": "挨个走访格子 (x, y) 的上下左右邻居 (nx, ny)，出了 n 行 m 列地图的会自动跳过。"
+	},
+	"ii": {
+		"prefix": "ii",
+		"body": [
+			"using ii = pair<int, int>;$0"
+		],
+		"description": "给 pair<int, int> 起个小名 ii，存坐标、区间、(值, 下标) 时少敲字。用法：vector<ii> a; a.emplace_back(x, y); auto [l, r] = a[0];"
+	},
+	"iota": {
+		"prefix": "iota",
+		"body": [
+			"iota(${1:a}.begin(), ${1:a}.end(), ${2:0});$0"
+		],
+		"description": "把数组填成 0、1、2、3……（起点可以改）。常用来初始化下标数组。"
+	},
+	"log2": {
+		"prefix": "log2",
+		"body": [
+			"(int(bit_width(uint64(${1:x}))) - 1)$0"
+		],
+		"description": "x 的最高位在第几位，也就是向下取整的 log2(x)；x = 0 时得到 -1。"
+	},
+	"lowerBound": {
+		"prefix": "lowerBound",
+		"body": [
+			"int ${1:idx} = int(lower_bound(${2:a}.begin(), ${2:a}.end(), ${3:x}) - ${2:a}.begin());$0"
+		],
+		"description": "在排好序的数组里，找第一个大于等于 x 的下标；都比 x 小时得到 a.size()。"
+	},
+	"mapii": {
+		"prefix": "mapii",
+		"body": [
+			"map<int, int> ${1:mp};$0"
+		],
+		"description": "声明一个 map<int, int>（有序，键从小到大），计数、映射时用。用法：mp[x]++; mp.contains(x)"
+	},
+	"maxElem": {
+		"prefix": "maxElem",
+		"body": [
+			"ranges::max(${1:a})$0"
+		],
+		"description": "数组里最大的那个值（数组不能是空的）。用法：int mx = ranges::max(a);"
+	},
+	"maxInt32": {
+		"prefix": "maxInt32",
+		"body": [
+			"numeric_limits<int32>::max()$0"
+		],
+		"description": "int（int32）能装下的最大值 2147483647。"
+	},
+	"maxInt64": {
+		"prefix": "maxInt64",
+		"body": [
+			"numeric_limits<int64>::max()$0"
+		],
+		"description": "int64 能装下的最大值，常拿来当「正无穷」用。注意再加一个数就溢出了。"
+	},
+	"maxOf": {
+		"prefix": "maxOf",
+		"body": [
+			"max({${1:a}, ${2:b}, ${3:c}})$0"
+		],
+		"description": "好几个数里取最大的。用法：max({a, b, c})，类型要一致"
+	},
+	"maxPQ": {
+		"prefix": "maxPQ",
+		"body": [
+			"priority_queue<${1:int}> ${2:pq};$0"
+		],
+		"description": "大根堆：每次弹出最大的那个（priority_queue 默认就是大根堆）。用法：pq.push(x); pq.top() 是最大值; pq.pop()"
+	},
+	"minElem": {
+		"prefix": "minElem",
+		"body": [
+			"ranges::min(${1:a})$0"
+		],
+		"description": "数组里最小的那个值（数组不能是空的）。用法：int mn = ranges::min(a);"
+	},
+	"minInt32": {
+		"prefix": "minInt32",
+		"body": [
+			"numeric_limits<int32>::min()$0"
+		],
+		"description": "int（int32）能装下的最小值 -2147483648。"
+	},
+	"minInt64": {
+		"prefix": "minInt64",
+		"body": [
+			"numeric_limits<int64>::min()$0"
+		],
+		"description": "int64 能装下的最小值，常拿来当「负无穷」用。注意再减一个数就溢出了。"
+	},
+	"minOf": {
+		"prefix": "minOf",
+		"body": [
+			"min({${1:a}, ${2:b}, ${3:c}})$0"
+		],
+		"description": "好几个数里取最小的。用法：min({a, b, c})，类型要一致"
+	},
+	"minPQ": {
+		"prefix": "minPQ",
+		"body": [
+			"priority_queue<${1:int}, vector<${1:int}>, greater<${1:int}>> ${2:pq};$0"
+		],
+		"description": "小根堆：每次弹出最小的那个。用法：pq.push(x); pq.top() 是最小值; pq.pop()"
+	},
+	"nextPermutation": {
+		"prefix": "nextPermutation",
+		"body": [
+			"sort(${1:a}.begin(), ${1:a}.end());",
+			"do {",
+			"   $0",
+			"} while (next_permutation(${1:a}.begin(), ${1:a}.end()));"
+		],
+		"description": "按字典序从小到大枚举数组的全部排列（有重复值也只出现一次）。在循环体里处理当前的 a。"
+	},
+	"pairhash": {
+		"prefix": "pairhash",
+		"body": [
+			"struct PairHash {   // unordered_map<pair<int, int>, int, PairHash> mp;",
+			"   static uint64 mix(uint64 x) {   // splitmix64，打散哈希值",
+			"      x += 0x9e3779b97f4a7c15ULL;",
+			"      x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;",
+			"      x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;",
+			"      return x ^ (x >> 31);",
+			"   }",
+			"   template <class T1, class T2> size_t operator()(const pair<T1, T2> &p) const {",
+			"      uint64 h1 = hash<T1>{}(p.first);",
+			"      uint64 h2 = hash<T2>{}(p.second);",
+			"      return size_t(mix(h1 * 31 + mix(h2)));",
+			"   }",
+			"};",
+			"$0"
+		],
+		"description": "让 pair 能当 unordered_map / unordered_set 的键（标准库默认不支持）。用法：unordered_map<pair<int, int>, int, PairHash> mp;"
+	},
+	"preSum": {
+		"prefix": "preSum",
+		"body": [
+			"vector<int64> ${1:s}(${2:a}.size() + 1, 0);   // s[r] - s[l] 是 [l, r) 的和",
+			"for (int i = 0; i < int(${2:a}.size()); i++) {",
+			"   ${1:s}[i + 1] = ${1:s}[i] + ${2:a}[i];",
+			"}",
+			"$0"
+		],
+		"description": "前缀和：预处理一次，之后任何一段的和都能一步算出来。s[r] - s[l] 是 a[l..r-1] 的和（左闭右开）。"
+	},
+	"preSum2D": {
+		"prefix": "preSum2D",
+		"body": [
+			"vector<vector<int64>> ${1:s}(${2:g}.size() + 1, vector<int64>(${2:g}[0].size() + 1, 0));",
+			"for (int i = 0; i < int(${2:g}.size()); i++) {",
+			"   for (int j = 0; j < int(${2:g}[0].size()); j++) {",
+			"      ${1:s}[i + 1][j + 1] = ${1:s}[i + 1][j] + ${1:s}[i][j + 1] - ${1:s}[i][j] + ${2:g}[i][j];",
+			"   }",
+			"}",
+			"$0"
+		],
+		"description": "二维前缀和：预处理一次，之后任何矩形的和都能一步算出来。行 [x1, x2)、列 [y1, y2) 的和 = s[x2][y2] - s[x1][y2] - s[x2][y1] + s[x1][y1]"
+	},
+	"preXor": {
+		"prefix": "preXor",
+		"body": [
+			"vector<int64> ${1:s}(${2:a}.size() + 1, 0);   // s[r] ^ s[l] 是 [l, r) 的异或",
+			"for (int i = 0; i < int(${2:a}.size()); i++) {",
+			"   ${1:s}[i + 1] = ${1:s}[i] ^ ${2:a}[i];",
+			"}",
+			"$0"
+		],
+		"description": "前缀异或：预处理一次，之后任何一段的异或都能一步算出来。s[r] ^ s[l] 是 a[l..r-1] 的异或（左闭右开）。"
+	},
+	"reverse": {
+		"prefix": "reverse",
+		"body": [
+			"reverse(${1:a}.begin(), ${1:a}.end());$0"
+		],
+		"description": "把数组（或字符串）整个反过来。"
+	},
+	"rotate90": {
+		"prefix": "rotate90",
+		"body": [
+			"template <class T> vector<vector<T>> rotate90(const vector<vector<T>> &a) {   // 顺时针",
+			"   int n = int(a.size()), m = int(a[0].size());",
+			"   vector<vector<T>> b(m, vector<T>(n));",
+			"   for (int i = 0; i < m; i++) {",
+			"      for (int j = 0; j < n; j++) {",
+			"         b[i][j] = a[n - 1 - j][i];",
+			"      }",
+			"   }",
+			"   return b;",
+			"}",
+			"$0"
+		],
+		"description": "矩阵顺时针旋转 90°（n 行 m 列变成 m 行 n 列）。要转 180° 就连用两次。用法：auto b = rotate90(a);"
+	},
+	"seti": {
+		"prefix": "seti",
+		"body": [
+			"set<int> ${1:st};$0"
+		],
+		"description": "声明一个 int 集合 set<int>（自动去重、从小到大）。用法：st.insert(x); st.contains(x); st.erase(x)"
+	},
+	"setii": {
+		"prefix": "setii",
+		"body": [
+			"set<int64> ${1:st};$0"
+		],
+		"description": "声明一个 int64 集合 set<int64>，用法和 seti 一样：st.insert(x); st.contains(x)"
+	},
 	"sort": {
 		"prefix": "sort",
 		"body": [
 			"sort(${1:a}.begin(), ${1:a}.end());$0"
 		],
 		"description": "从小到大排序整个数组。想从大到小用 sortFunc。"
+	},
+	"sortFunc": {
+		"prefix": "sortFunc",
+		"body": [
+			"sort(${1:a}.begin(), ${1:a}.end(), [&](const auto &lhs, const auto &rhs) -> bool {",
+			"   return ${2:lhs > rhs};",
+			"});$0"
+		],
+		"description": "按你自己定的规则排序。默认 lhs < rhs 是从小到大；想从大到小改成 lhs > rhs，也可以比较 pair 的某一维。"
+	},
+	"sortIdx": {
+		"prefix": "sortIdx",
+		"body": [
+			"vector<int> ${1:idx}(${2:a}.size(), 0);",
+			"iota(${1:idx}.begin(), ${1:idx}.end(), 0);",
+			"stable_sort(${1:idx}.begin(), ${1:idx}.end(), [&](int i, int j) -> bool { return ${2:a}[i] < ${2:a}[j]; });$0"
+		],
+		"description": "按 a 的值排出下标顺序，原数组一动不动。适合「按 a 排序，同时让 b 跟着一起动」：遍历 idx，用 a[idx[k]]、b[idx[k]]"
+	},
+	"sum": {
+		"prefix": "sum",
+		"body": [
+			"int64 ${1:sum} = accumulate(${2:a}.begin(), ${2:a}.end(), 0LL);$0"
+		],
+		"description": "把数组加起来得到总和，用 int64 存，不怕溢出。"
+	},
+	"transpose": {
+		"prefix": "transpose",
+		"body": [
+			"template <class T> vector<vector<T>> transpose(const vector<vector<T>> &a) {",
+			"   int n = int(a.size()), m = int(a[0].size());",
+			"   vector<vector<T>> b(m, vector<T>(n));",
+			"   for (int i = 0; i < m; i++) {",
+			"      for (int j = 0; j < n; j++) {",
+			"         b[i][j] = a[j][i];",
+			"      }",
+			"   }",
+			"   return b;",
+			"}",
+			"$0"
+		],
+		"description": "矩阵转置：沿着对角线翻一下，原来的列变成行。用法：auto b = transpose(a); b[j][i] == a[i][j]"
+	},
+	"um": {
+		"prefix": "um",
+		"body": [
+			"unordered_map<${1:int}, ${2:int}> ${3:mp};$0"
+		],
+		"description": "声明一个哈希表 unordered_map，查找平均 O(1)，但不按键排序。用法：mp[key]++; mp.contains(key)"
+	},
+	"unique": {
+		"prefix": "unique",
+		"body": [
+			"sort(${1:a}.begin(), ${1:a}.end());",
+			"${1:a}.erase(unique(${1:a}.begin(), ${1:a}.end()), ${1:a}.end());$0"
+		],
+		"description": "排序并去重，相同的值只留一个，数组会变短。用法：处理完 a 里是从小到大、互不相同的值"
+	},
+	"upperBound": {
+		"prefix": "upperBound",
+		"body": [
+			"int ${1:idx} = int(upper_bound(${2:a}.begin(), ${2:a}.end(), ${3:x}) - ${2:a}.begin());$0"
+		],
+		"description": "在排好序的数组里，找第一个大于 x 的下标；没有比 x 大的时得到 a.size()。"
+	},
+	"us": {
+		"prefix": "us",
+		"body": [
+			"unordered_set<${1:int}> ${2:st};$0"
+		],
+		"description": "声明一个哈希集合 unordered_set，判断在不在平均 O(1)，但不排序。用法：st.insert(x); st.contains(x)"
 	}
 }

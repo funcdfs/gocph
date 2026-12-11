@@ -130,6 +130,62 @@
             {
                 "language": "cpp",
                 "path": "./snippets/cpp/data-structure/disjoint-set.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/heap.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/range.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/trie.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/dp.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/geometry.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/connectivity.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/shortest-path.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/tree.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/io.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/algebra.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/combinatorics.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/number-theory.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/misc.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/string.json"
             }
         ],
         "views": {

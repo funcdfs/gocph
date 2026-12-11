@@ -8,6 +8,7 @@
  *   // prefix: fenwick
  *   // description: 一句话说清做什么 + 怎么用
  *   // scope: global            （global：放在函数外；local：放在函数里，测试里用 SNIPPET 标出位置）
+ *   // requires: gcc            （可选：只有 g++ 能编译，例如 pb_ds；clang++ 上跳过测试）
  *   // ==== snippet ====
  *   ...片段正文，就是 VS Code snippet 语法（${1:a}、$0）...
  *   // ==== test ====
@@ -24,6 +25,8 @@ export interface CppSnippet {
     prefix: string;
     description: string;
     scope: 'global' | 'local';
+    /** 只有 g++ 能编译（例如 pb_ds） */
+    gccOnly: boolean;
     /** 片段正文（VS Code snippet 语法），按行 */
     body: string[];
     /** 测试代码，按行 */
@@ -75,14 +78,17 @@ export function parseCppSnippet(text: string, source: string): CppSnippet {
         fail('local 片段的测试里要有一行 SNIPPET，标出片段插入的位置');
     }
     const prefix = header('prefix');
-    if (path.basename(source, '.cpp') !== prefix) {
-        fail(`文件名要和 prefix 一致（${prefix}.cpp）`);
+    // Windows 文件名不分大小写：yes / YES 这种只差大小写的，写成 YES.upper.cpp
+    const base = path.basename(source, '.cpp');
+    if (base !== prefix && base !== `${prefix}.upper`) {
+        fail(`文件名要和 prefix 一致（${prefix}.cpp，只差大小写时用 ${prefix}.upper.cpp）`);
     }
     const dir = path.dirname(source).replace(/\\/g, '/');
     return {
         prefix,
         description: header('description'),
         scope: scope as 'global' | 'local',
+        gccOnly: lines.some((l) => /^\/\/ requires:\s*gcc\s*$/.test(l)),
         body,
         test,
         source: source.replace(/\\/g, '/'),

@@ -33,6 +33,7 @@ const allSnippets = loadCppSnippets(SRC_ROOT);
 /** 只测部分片段：GOCPH_SNIPPET_FILTER=data-structure（按源文件路径包含匹配），设置后跳过「JSON 是最新的」检查 */
 const FILTER = process.env.GOCPH_SNIPPET_FILTER ?? '';
 const snippets = allSnippets.filter((s) => s.source.includes(FILTER));
+const compiledSnippets = (): CppSnippet[] => snippets.filter((s) => !(s.gccOnly && isClang));
 const templates = JSON.parse(fs.readFileSync(path.join(OUT_ROOT, 'templates.json'), 'utf-8')) as Record<string, { body: string[] }>;
 const cpBody = expandSnippetBody(templates.cp!.body);
 const SKELETON = cpBody.slice(0, cpBody.findIndex((l) => l.startsWith('#pragma endregion')) + 1);
@@ -90,7 +91,9 @@ describe('C++ 片段源文件', () => {
 });
 
 const compiler = resolveCppCompiler('');
-const hasCompiler = spawnSync(compiler.command, ['--version']).status === 0;
+const version = spawnSync(compiler.command, ['--version'], { encoding: 'utf-8' });
+const hasCompiler = version.status === 0;
+const isClang = /clang/i.test(version.stdout ?? '');
 
 interface Built {
     output: string;
@@ -126,7 +129,7 @@ describe.skipIf(!hasCompiler || snippets.length === 0)('C++ 片段真实编译�
         }
         const header = pch.ok ? pch.header : DBG_HEADER;
 
-        const queue = [...snippets];
+        const queue = compiledSnippets();
         const worker = async (): Promise<void> => {
             for (let s = queue.shift(); s; s = queue.shift()) {
                 const name = s.source.replace(/[\\/]/g, '_').replace(/\.cpp$/, '');
@@ -140,7 +143,7 @@ describe.skipIf(!hasCompiler || snippets.length === 0)('C++ 片段真实编译�
         await Promise.all(Array.from({ length: Math.max(2, Math.min(8, os.cpus().length - 1)) }, worker));
     }, 900_000);
 
-    it.each(snippets.map((s): [string, CppSnippet] => [s.source, s]))('%s', (source) => {
+    it.each(compiledSnippets().map((s): [string, CppSnippet] => [s.source, s]))('%s', (source) => {
         const built = results.get(source)!;
         expect(built.output, '编译输出（不允许有警告）').toBe('');
         expect(built.ok).toBe(true);
