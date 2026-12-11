@@ -21,7 +21,7 @@
 1. 到 [Releases](https://github.com/funcdfs/gocph/releases) 下载最新的 `gocph-<版本号>.vsix`，然后安装：
 
    ```bash
-   code --install-extension gocph-3.4.0.vsix
+   code --install-extension gocph-3.5.0.vsix
    ```
 
 2. 用 VS Code 打开本仓库作为工作区。题目要放在 `cf/`、`atcoder/`、`acwing/`、`luogu/`、`nowcoder/`、`others/`、`void/` 这几个目录下，插件才会把它当成一道题；测试文件依赖仓库里的 `tool/testutil`，所以题目需要留在这个仓库里。
