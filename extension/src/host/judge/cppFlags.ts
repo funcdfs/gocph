@@ -79,8 +79,10 @@ export interface CppBuildOptions {
     /** 用户填写的编译参数；为空表示用当前系统的默认值 */
     userFlags: readonly string[];
     sanitize: boolean;
-    /** 插件自带的 dbg.h，通过 -include 自动可用 */
-    dbgHeader: string;
+    /** 通过 -include 自动包含的头文件：预编译头可用时是预编译头，否则是插件自带的 dbg.h */
+    includeHeader: string;
+    /** 插件自带的头文件目录（bits/stdc++.h），用 -idirafter 放在系统目录之后：g++ 自带的优先，clang++ 没有时才用它 */
+    fallbackIncludeDir: string;
     srcPath: string;
     binPath: string;
 }
@@ -93,7 +95,28 @@ export function cppBuildArgs(o: CppBuildOptions): string[] {
         flags = flags.filter((f) => f !== MAC_STACK);
         flags.push(...SANITIZER_FLAGS);
     }
-    return [...flags, '-include', o.dbgHeader, o.srcPath, '-o', o.binPath];
+    return [...flags, '-idirafter', o.fallbackIncludeDir, '-include', o.includeHeader, o.srcPath, '-o', o.binPath];
+}
+
+/** 只在链接阶段起作用的参数，预编译头文件时不能带（否则会去链接） */
+function isLinkOnlyFlag(flag: string): boolean {
+    return (
+        flag.startsWith('-Wl,') ||
+        flag.startsWith('-static') ||
+        /^-[lL]/.test(flag) ||
+        flag === '-s' ||
+        flag === '-pie' ||
+        flag === '-no-pie'
+    );
+}
+
+/**
+ * 预编译头用的参数：取正式编译参数里 -include 之前的部分（宏、优化级别、标准、sanitizer 必须一致，
+ * 否则预编译头不会被采用），去掉只在链接时用的参数。
+ */
+export function cppPchFlags(buildArgs: readonly string[]): string[] {
+    const end = buildArgs.indexOf('-include');
+    return buildArgs.slice(0, end < 0 ? buildArgs.length : end).filter((f) => !isLinkOnlyFlag(f));
 }
 
 /** 按空格切分用户填写的参数，忽略多余空格 */

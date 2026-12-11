@@ -25,7 +25,7 @@ export function activate(context: vscode.ExtensionContext): void {
     logger.log('activate');
 
     const panel = new JudgePanel(context.extensionUri);
-    const session = new JudgeSession(panel, context.extensionPath);
+    const session = new JudgeSession(panel, context.extensionPath, context.globalStorageUri.fsPath);
     const activeFile = new ActiveFileTracker(panel, new RecentFiles(context.globalState));
     panel.onMessage(createMessageHandler({ panel, session, activeFile }));
 

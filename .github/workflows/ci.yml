@@ -22,9 +22,13 @@ jobs:
       - name: Test infrastructure
         run: go test -race ./tool/... ./extension/test/...
 
-  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板的真实编译，Ubuntu 自带 g++）
+  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板和预编译头的真实编译：Ubuntu 用 g++，Mac 用 clang++）
   extension:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: extension
@@ -38,6 +42,6 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: extension/package-lock.json
-      - run: g++ --version
+      - run: ${{ runner.os == 'macOS' && 'clang++' || 'g++' }} --version
       - run: npm ci
       - run: npm run check

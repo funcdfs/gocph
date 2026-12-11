@@ -14,13 +14,16 @@ import { settings } from '../settings';
 import { isOutputCorrect } from './compare';
 import { binaryPathFor, compile, goBuildCommand, type CompileCommand, type CompileResult } from './compile';
 import { resolveCppCompiler } from './cppCompiler';
-import { cppBuildArgs, splitFlags } from './cppFlags';
+import { cppBuildArgs, cppPchFlags, splitFlags } from './cppFlags';
+import { ensurePch } from './cppPch';
 import { extractReadMarker, unreadHint } from './readMarker';
 import { deleteBinary, killRunning, runBinary } from './run';
 
 /** 插件自带的 C++ 头文件目录（相对插件根目录） */
 export const CPP_SUPPORT_DIR = 'cpp';
 export const DBG_HEADER = 'gocph-dbg.h';
+/** 插件自带的 bits/stdc++.h 所在目录（给没有这个文件的 clang++ 用） */
+export const FALLBACK_INCLUDE_DIR = 'include';
 
 export class JudgeSession {
     private cancelled = false;
@@ -29,6 +32,8 @@ export class JudgeSession {
         private readonly panel: JudgePanel,
         /** 插件安装目录，用来找自带的 dbg.h */
         private readonly extensionPath: string,
+        /** 插件的全局存储目录，放预编译头 */
+        private readonly storagePath: string,
     ) {}
 
     /** 全部运行：只编译一次，用例顺序执行，中途可停止 */
@@ -72,19 +77,36 @@ export class JudgeSession {
     }
 
     /** 按语言拼出编译命令 */
-    private compileCommand(srcPath: string, language: Language): CompileCommand {
+    private async compileCommand(srcPath: string, language: Language): Promise<CompileCommand> {
         if (language === 'go') {
             return goBuildCommand(srcPath, settings.goCommand(), settings.goArgs());
         }
         const compiler = resolveCppCompiler(settings.cppCompiler());
-        const args = cppBuildArgs({
+        const dbgHeader = path.join(this.extensionPath, CPP_SUPPORT_DIR, DBG_HEADER);
+        const fallbackIncludeDir = path.join(this.extensionPath, CPP_SUPPORT_DIR, FALLBACK_INCLUDE_DIR);
+        const options = {
             platform: process.platform,
             userFlags: splitFlags(settings.cppFlags()),
             sanitize: settings.cppSanitize(),
-            dbgHeader: path.join(this.extensionPath, CPP_SUPPORT_DIR, DBG_HEADER),
+            includeHeader: dbgHeader,
+            fallbackIncludeDir,
             srcPath,
             binPath: binaryPathFor(srcPath),
+        };
+        const plain = cppBuildArgs(options);
+        const pch = await ensurePch({
+            command: compiler.command,
+            extraPath: compiler.extraPath,
+            flags: cppPchFlags(plain),
+            dbgHeader,
+            fallbackIncludeDir,
+            cacheRoot: path.join(this.storagePath, 'pch'),
+            onBuildStart: () => this.panel.notify('正在预编译头文件：只在第一次或改了编译参数后做一次，之后编译会快很多'),
         });
+        if (!pch.ok) {
+            logger.error('预编译头失败，改为直接编译', pch.error);
+        }
+        const args = pch.ok ? cppBuildArgs({ ...options, includeHeader: pch.header }) : plain;
         return { command: compiler.command, args, extraPath: compiler.extraPath };
     }
 
@@ -102,7 +124,7 @@ export class JudgeSession {
 
         compileOutput.hide();
         this.panel.post({ command: 'compiling-start' });
-        const command = this.compileCommand(problem.srcPath, language);
+        const command = await this.compileCommand(problem.srcPath, language);
         logger.log('编译', command.command, command.args.join(' '));
         const result = await compile(command);
         this.panel.post({ command: 'compiling-stop' });

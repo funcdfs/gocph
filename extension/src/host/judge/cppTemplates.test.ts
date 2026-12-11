@@ -11,10 +11,12 @@ import * as path from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { toggleDebugLines } from '../editor/debugLines';
 import { resolveCppCompiler } from './cppCompiler';
-import { cppBuildArgs, cppDefaultFlags } from './cppFlags';
+import { cppBuildArgs, cppDefaultFlags, cppPchFlags } from './cppFlags';
+import { ensurePch } from './cppPch';
 
 const ROOT = path.join(__dirname, '../../..');
 const DBG_HEADER = path.join(ROOT, 'cpp', 'gocph-dbg.h');
+const INCLUDE_DIR = path.join(ROOT, 'cpp', 'include');
 const templates = JSON.parse(fs.readFileSync(path.join(ROOT, 'snippets/cpp/templates.json'), 'utf-8')) as Record<
     string,
     { body: string[] }
@@ -27,11 +29,19 @@ afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const ESC = /\x1b\[[0-9;]*m/g; // eslint-disable-line no-control-regex
 
-function build(name: string, code: string, withDbg = true): { ok: boolean; output: string; bin: string } {
+function build(name: string, code: string, withDbg = true, includeHeader = DBG_HEADER): { ok: boolean; output: string; bin: string } {
     const src = path.join(dir, `${name}.cpp`);
     const bin = path.join(dir, `${name}${process.platform === 'win32' ? '.exe' : '.bin'}`);
     fs.writeFileSync(src, code);
-    let args = cppBuildArgs({ platform: process.platform, userFlags: [], sanitize: false, dbgHeader: DBG_HEADER, srcPath: src, binPath: bin });
+    let args = cppBuildArgs({
+        platform: process.platform,
+        userFlags: [],
+        sanitize: false,
+        includeHeader,
+        fallbackIncludeDir: INCLUDE_DIR,
+        srcPath: src,
+        binPath: bin,
+    });
     if (!withDbg) {
         const i = args.indexOf('-include');
         args = [...args.slice(0, i), ...args.slice(i + 2)];
@@ -109,6 +119,47 @@ describe.skipIf(!hasCompiler)('C++ 模板与 dbg.h', () => {
         expect(r.code).toBe(0);
         expect(r.stdout.split(/\r?\n/).filter(Boolean)).toEqual(['6', '9']);
     }, 120_000);
+
+    it('预编译头：只建一次，用它编译的结果和不用时一样', async () => {
+        const plain = cppBuildArgs({
+            platform: process.platform,
+            userFlags: [],
+            sanitize: false,
+            includeHeader: DBG_HEADER,
+            fallbackIncludeDir: INCLUDE_DIR,
+            srcPath: 'x.cpp',
+            binPath: 'x',
+        });
+        let starts = 0;
+        const request = {
+            command: compiler.command,
+            extraPath: compiler.extraPath,
+            flags: cppPchFlags(plain),
+            dbgHeader: DBG_HEADER,
+            fallbackIncludeDir: INCLUDE_DIR,
+            cacheRoot: path.join(dir, 'pch'),
+            onBuildStart: () => starts++,
+        };
+        const first = await ensurePch(request);
+        if (!first.ok) {
+            throw new Error(first.error);
+        }
+        const second = await ensurePch(request);
+        expect(second).toEqual(first);
+        expect(starts).toBe(1);
+
+        const b = build('pch_run', expand(templates.cp.body, 'vector<int> v = {3, 1, 2};\n   ranges::sort(v);\n   dbg(v);\n   println("{}", v[0]);'), true, first.header);
+        expect(b.output).toBe('');
+        expect(b.ok).toBe(true);
+        const r = run(b.bin, '');
+        expect(r.stdout.trim()).toBe('1');
+        expect(r.stderr).toMatch(/\[v\]=\{1, 2, 3\}/);
+    }, 300_000);
+
+    it('源文件没写 #include <bits/stdc++.h> 也能编译（预编译头 / 插件自带头文件兜底）', () => {
+        const b = build('no_include', 'int main() { std::vector<int> v(3); dbg(v.size()); return 0; }\n');
+        expect(b.ok).toBe(true);
+    }, 120_000);
 });
 
 describe('cppDefaultFlags', () => {
@@ -121,15 +172,23 @@ describe('cppDefaultFlags', () => {
 });
 
 describe('cppBuildArgs', () => {
-    const base = { userFlags: [], sanitize: false, dbgHeader: 'd.h', srcPath: 'main.cpp', binPath: 'main.exe' };
+    const base = { userFlags: [], sanitize: false, includeHeader: 'd.h', fallbackIncludeDir: 'inc', srcPath: 'main.cpp', binPath: 'main.exe' };
 
-    it('编译参数在前，-include dbg.h 其次，最后是源文件和输出', () => {
+    it('编译参数在前，插件的头文件目录和 -include 其次，最后是源文件和输出', () => {
         const args = cppBuildArgs({ ...base, platform: 'linux' });
-        expect(args.slice(-5)).toEqual(['-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
+        expect(args.slice(-7)).toEqual(['-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
+    });
+
+    it('预编译头参数：去掉链接参数和 -include 之后的部分', () => {
+        const args = cppBuildArgs({ ...base, platform: 'win32' });
+        const pch = cppPchFlags(args);
+        expect(pch).toContain('-D_GLIBCXX_DEBUG');
+        expect(pch).toEqual(expect.arrayContaining(['-idirafter', 'inc']));
+        expect(pch.some((f) => f === '-static' || f.startsWith('-Wl,') || f === '-include' || f === 'main.cpp')).toBe(false);
     });
 
     it('填了编译参数就完全按填的来', () => {
-        expect(cppBuildArgs({ ...base, platform: 'win32', userFlags: ['-O0'] })).toEqual(['-O0', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
+        expect(cppBuildArgs({ ...base, platform: 'win32', userFlags: ['-O0'] })).toEqual(['-O0', '-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
     });
 
     it('sanitizer 只在 Linux / Mac 生效，Mac 上同时去掉自定义栈大小', () => {
