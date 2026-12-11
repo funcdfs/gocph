@@ -2,7 +2,7 @@
  * C++ 的编译器与编译参数：各系统的默认值、sanitizer 预设、最终的命令行参数。
  * 纯函数，不依赖 vscode / fs，系统由参数传入，方便测试。
  *
- * 默认参数以 tourist 的参数为基础：标准改成 c++2b，去掉 -DLOCAL（dbg 由插件通过 -include 提供）。
+ * 默认参数以 tourist 的参数为基础：标准改成 c++2b。dbg 由插件通过 -include 提供；另外固定加 -DLOCAL，兼容旧模板的 #ifdef LOCAL。
  */
 
 export type Platform = 'win32' | 'linux' | 'darwin' | string;
@@ -97,7 +97,8 @@ export function cppBuildArgs(o: CppBuildOptions): string[] {
         flags = flags.filter((f) => f !== MAC_STACK);
         flags.push(...SANITIZER_FLAGS);
     }
-    return [...flags, '-idirafter', o.fallbackIncludeDir, '-include', o.includeHeader, o.srcPath, '-o', o.binPath];
+    // -DLOCAL：兼容旧模板的 #ifdef LOCAL #include <algo/dbg.h>（插件目录里有同名文件转到 gocph-dbg.h）
+    return [...flags, '-DLOCAL', '-idirafter', o.fallbackIncludeDir, '-include', o.includeHeader, o.srcPath, '-o', o.binPath];
 }
 
 /** 只在链接阶段起作用的参数，预编译头文件时不能带（否则会去链接） */

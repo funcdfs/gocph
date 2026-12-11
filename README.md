@@ -44,7 +44,7 @@
 4. `dbg(a, b[i], g)` 打印行号、表达式和值，支持各种容器、`pair`、`tuple`、`__int128` 等，二维数组一行一行显示；`eprintln("{}", x)` 按 `std::format` 写法打印。这些都由插件在本地编译时自动提供，代码里不用写 `#include` 或 `#ifdef LOCAL`。提交前按 `Alt+3` 把它们注释掉。
 5. 读不到值时（输入读完了、或者类型对不上），程序会先输出已有内容，再提示「读取失败」并停下。
 
-默认编译参数以 tourist 的参数为基础（`-std=c++2b -O2`、全套警告、`-D_GLIBCXX_DEBUG` 检查越界），Windows 额外设置 512MB 栈，Linux 运行前 `ulimit -s unlimited`。想改的话在设置「C++编译参数」里填。`main_test.cpp` 本身是合法的 C++，用例写成一对对原始字符串，可以在面板里改，也可以直接手动改。 第一次编译 C++ 时插件会把 `<bits/stdc++.h>` 和 `dbg.h` 预编译一次（几秒），之后每次编译快一倍多；Mac 的 clang++ 没有 `<bits/stdc++.h>`，插件自带一份，模板直接能用。
+默认编译参数以 tourist 的参数为基础（`-std=c++2b -O2`、全套警告、`-D_GLIBCXX_DEBUG` 检查越界），Windows 额外设置 512MB 栈，Linux 运行前 `ulimit -s unlimited`。想改的话在设置「C++编译参数」里填。`main_test.cpp` 本身是合法的 C++，用例写成一对对原始字符串，可以在面板里改，也可以直接手动改。 第一次编译 C++ 时插件会把 `<bits/stdc++.h>` 和 `dbg.h` 预编译一次（几秒），之后每次编译快一倍多；Mac 的 clang++ 没有 `<bits/stdc++.h>`，插件自带一份，模板直接能用。 旧代码里的 `#ifdef LOCAL` / `#include <algo/dbg.h>` 也照常能用：插件编译时会加 `-DLOCAL`，并自带一个 `algo/dbg.h` 转到插件的 dbg；提交到评测机时没有 `LOCAL`，走你模板里的空定义。
 
 ## 补全与 Tab 的行为
 

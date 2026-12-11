@@ -156,6 +156,34 @@ describe.skipIf(!hasCompiler)('C++ 模板与 dbg.h', () => {
         expect(r.stderr).toMatch(/\[v\]=\{1, 2, 3\}/);
     }, 300_000);
 
+    it.each([
+        ['2025+ 写法', '#include <algo/dbg.h>', ['#define dbg(...)      ;', '#define eprint(...)   ;', '#define eprintln(...) ;']],
+        ['2024 写法', '#include "algo/dbg.h"', ['#define dbg(...) 1']],
+    ])('旧模板（%s）的 #ifdef LOCAL 照常用插件的 dbg，没有警告', (_name, include, fallback) => {
+        const code = [
+            '#include <bits/stdc++.h>',
+            'using namespace std;',
+            '#ifdef LOCAL',
+            include,
+            '#else',
+            ...fallback,
+            '#endif',
+            'int main() {',
+            '   int n = 3;',
+            '   dbg(n);',
+            '   cout << n << endl;',
+            '   return 0;',
+            '}',
+            '',
+        ].join('\n');
+        const b = build(`old_${include.length}`, code);
+        expect(b.output).toBe('');
+        expect(b.ok).toBe(true);
+        const r = run(b.bin, '');
+        expect(r.stdout.trim()).toBe('3');
+        expect(r.stderr).toMatch(/\[n\]=\{3\}/);
+    }, 120_000);
+
     it('源文件没写 #include <bits/stdc++.h> 也能编译（预编译头 / 插件自带头文件兜底）', () => {
         const b = build('no_include', 'int main() { std::vector<int> v(3); dbg(v.size()); return 0; }\n');
         expect(b.ok).toBe(true);
@@ -176,7 +204,7 @@ describe('cppBuildArgs', () => {
 
     it('编译参数在前，插件的头文件目录和 -include 其次，最后是源文件和输出', () => {
         const args = cppBuildArgs({ ...base, platform: 'linux' });
-        expect(args.slice(-7)).toEqual(['-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
+        expect(args.slice(-8)).toEqual(['-DLOCAL', '-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
     });
 
     it('预编译头参数：去掉链接参数和 -include 之后的部分', () => {
@@ -188,7 +216,7 @@ describe('cppBuildArgs', () => {
     });
 
     it('填了编译参数就完全按填的来', () => {
-        expect(cppBuildArgs({ ...base, platform: 'win32', userFlags: ['-O0'] })).toEqual(['-O0', '-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
+        expect(cppBuildArgs({ ...base, platform: 'win32', userFlags: ['-O0'] })).toEqual(['-O0', '-DLOCAL', '-idirafter', 'inc', '-include', 'd.h', 'main.cpp', '-o', 'main.exe']);
     });
 
     it('sanitizer 只在 Linux / Mac 生效，Mac 上同时去掉自定义栈大小', () => {
