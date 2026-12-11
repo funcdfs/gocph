@@ -22,12 +22,12 @@ jobs:
       - name: Test infrastructure
         run: go test -race ./tool/... ./extension/test/...
 
-  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板和预编译头的真实编译：Ubuntu 用 g++，Mac 用 clang++）
+  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板、片段和预编译头的真实编译：Ubuntu 用 g++，Mac 用 clang++，Windows 用 MSYS2 的 g++）
   extension:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -42,6 +42,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: extension/package-lock.json
+      # Windows 自带的 MinGW 太旧（不支持 C++23），装 MSYS2 UCRT64 的最新 g++
+      - if: runner.os == 'Windows'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
       - run: ${{ runner.os == 'macOS' && 'clang++' || 'g++' }} --version
       - run: npm ci
       - run: npm run check
