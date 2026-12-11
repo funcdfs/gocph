@@ -16,19 +16,19 @@ struct LazySegTree {
    void init(const vector<int64> &a) {
       n = int(a.size());
       t.assign(4 * max(n, 1), Node{});
-      auto build = [&](this auto &&self, int p, int l, int r) -> void {
-         if (r - l == 1) {
-            t[p].sum = t[p].mn = t[p].mx = a[l];
-            return;
-         }
-         int m = (l + r) / 2;
-         self(2 * p, l, m);
-         self(2 * p + 1, m, r);
-         pull(p);
-      };
       if (n > 0) {
-         build(1, 0, n);
+         build(a, 1, 0, n);
       }
+   }
+   void build(const vector<int64> &a, int p, int l, int r) {
+      if (r - l == 1) {
+         t[p].sum = t[p].mn = t[p].mx = a[l];
+         return;
+      }
+      int m = (l + r) / 2;
+      build(a, 2 * p, l, m);
+      build(a, 2 * p + 1, m, r);
+      pull(p);
    }
    static Node merge(const Node &a, const Node &b) {
       return {a.sum + b.sum, min(a.mn, b.mn), max(a.mx, b.mx), 0};

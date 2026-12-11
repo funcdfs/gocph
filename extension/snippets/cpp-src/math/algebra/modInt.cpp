@@ -79,8 +79,8 @@ public:
    }
    template <typename U = T>
    typename enable_if<is_same<typename Modular<U>::Type, int64>::value, Modular>::type &operator*=(const Modular &rhs) {
-      int64 q = int64(static_cast<long double>(value) * static_cast<long double>(rhs.value) / static_cast<long double>(mod()));
-      value = normalize(int64(uint64(value) * uint64(rhs.value) - uint64(q) * uint64(mod())));
+      // 用 __int128 乘：Mac（ARM）上 long double 就是 double，long double 的取模技巧会算错
+      value = normalize(static_cast<int64>(__extension__ static_cast<__int128>(value) * rhs.value % mod()));
       return *this;
    }
    template <typename U = T>
