@@ -1,0 +1,9 @@
+{
+	"sort": {
+		"prefix": "sort",
+		"body": [
+			"sort(${1:a}.begin(), ${1:a}.end());$0"
+		],
+		"description": "从小到大排序整个数组。想从大到小用 sortFunc。"
+	}
+}

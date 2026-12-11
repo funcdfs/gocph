@@ -122,6 +122,14 @@
             {
                 "language": "cpp",
                 "path": "./snippets/cpp/templates.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/basic.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/disjoint-set.json"
             }
         ],
         "views": {
@@ -322,6 +330,7 @@
         "lint": "eslint src",
         "test": "vitest run",
         "check": "npm run typecheck && npm run lint && npm run test",
+        "gen:cpp": "node --no-warnings src/snippets/cppSnippets.ts",
         "package": "./package.sh",
         "clean": "rm -rf dist",
         "test:vscode": "node test/vscode/run.mjs"

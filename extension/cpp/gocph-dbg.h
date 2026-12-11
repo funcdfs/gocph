@@ -18,6 +18,8 @@
 #pragma once
 #pragma GCC system_header  // 本文件不受 -Wall -Wconversion -pedantic 等警告影响
 
+// GCC 15+ 的 <bits/stdc++.h> 不再包含 <cassert>，这里补上，代码里的 assert 照常可用
+#include <cassert>
 #include <algorithm>
 #include <bitset>
 #include <cctype>
