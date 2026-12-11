@@ -40,10 +40,31 @@ function isStillSkeletonStart(document: vscode.TextDocument, line: number, langu
  *
  * 每次尝试后都确认结果：折上了就结束，之后不再碰它，用户手动展开不会被折回去；
  * 没折上说明折叠区域还没算出来，按 ATTEMPT_DELAYS 继续等。
+ *
+ * 视图刷新可能比 VERIFY_DELAY 慢：另外监听可见范围变化，只要观察到折上过一次就不再重试，
+ * 否则用户在下一次重试前手动展开，会被重新折回去。
  */
 async function foldSkeleton(uriStr: string, line: number, language: Language): Promise<void> {
+    let seenFolded = false;
+    const watcher = vscode.window.onDidChangeTextEditorVisibleRanges((event) => {
+        if (event.textEditor.document.uri.toString() === uriStr && isFolded(event.textEditor, line)) {
+            seenFolded = true;
+        }
+    });
+    try {
+        await tryFold(uriStr, line, language, () => seenFolded);
+    } finally {
+        watcher.dispose();
+    }
+}
+
+async function tryFold(uriStr: string, line: number, language: Language, seenFolded: () => boolean): Promise<void> {
     for (const delay of ATTEMPT_DELAYS) {
         await sleep(delay);
+        if (seenFolded()) {
+            logger.log(`[autoFold] 第 ${line} 行已折叠过，不再重试`);
+            return;
+        }
 
         const editor = activeEditorFor(uriStr);
         if (!editor) {
