@@ -204,5 +204,5 @@ std::vector<Case> cases = {
 
 ## 十、测试
 
-- GitHub Actions 跑 Windows、Linux、Mac 三个系统：实际编译模板、`dbg.h`、全部片段，并跑通一道样例题。
+- ✅ GitHub Actions 跑 Windows（MSYS2 g++）、Linux、Mac 三个系统：实际编译模板、`dbg.h`、全部片段、预编译头。端到端跑样例由本地 `npm run test:vscode` 覆盖。
 - 单元测试覆盖：`main_test.cpp` 读写往返、`Alt+3` 切换规则（含 Go 的 `dbg` 函数整段）、ANSI 解析、预编译缓存键。
