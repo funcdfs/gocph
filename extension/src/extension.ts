@@ -25,7 +25,7 @@ export function activate(context: vscode.ExtensionContext): void {
     logger.log('activate');
 
     const panel = new JudgePanel(context.extensionUri);
-    const session = new JudgeSession(panel);
+    const session = new JudgeSession(panel, context.extensionPath);
     const activeFile = new ActiveFileTracker(panel, new RecentFiles(context.globalState));
     panel.onMessage(createMessageHandler({ panel, session, activeFile }));
 
@@ -33,7 +33,7 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.window.registerWebviewViewProvider(JudgePanel.viewType, panel),
         ...registerCommands({ panel, session, activeFile }),
         ...activeFile.register(),
-        registerRegionFolding(),
+        ...registerRegionFolding(),
         registerAutoFold(),
         startCompanionServer({ panel, activeFile }),
         createStatusBarItem(),

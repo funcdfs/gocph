@@ -1,6 +1,7 @@
 /**
  * 命令面板 / 快捷键入口：runAllTests (Alt+1)、stopTests (Alt+2)、toggleDebug (Alt+3)
  */
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { toggleDebugLines, type DebugLanguage } from './editor/debugLines';
 import type { ActiveFileTracker } from './editor/activeFile';
@@ -76,7 +77,7 @@ async function toggleDebug(): Promise<void> {
 }
 
 /**
- * 运行当前文件的全部用例。在 main.go 或 main_test.go 里按都可以；
+ * 运行当前文件的全部用例。在源文件或用例文件里按都可以；
  * 还没有用例文件时先按模板补一个空用例，交给面板编辑而不运行。
  */
 async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promise<void> {
@@ -87,7 +88,7 @@ async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promi
     const filePath = editor.document.fileName;
     if (fileStatusOf(filePath) === 'not-allowed') {
         await panel.focus();
-        panel.notify('只支持题目目录（cf / atcoder / void …）下的 .go 文件', 'error');
+        panel.notify('只支持题目目录（cf / atcoder / void …）下的 .go / .cpp 文件', 'error');
         return;
     }
 
@@ -100,7 +101,7 @@ async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promi
             activeFile.refresh();
         } else {
             await panel.focus();
-            panel.notify('main_test.go 不是 GoCPH 生成的格式，无法读取用例', 'error');
+            panel.notify(`${path.basename(testPath)} 不是 GoCPH 生成的格式，无法读取用例`, 'error');
         }
         return;
     }

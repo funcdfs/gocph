@@ -2,22 +2,34 @@
  * 一次评测：保存 → 编译 → 逐个运行 → 判定 → 推送结果。
  * 这是 judge 目录里唯一知道面板与编辑器存在的模块；compile / run / compare 只返回数据。
  */
+import * as path from 'path';
 import * as vscode from 'vscode';
+import { languageOf, type Language } from '../../shared/language';
 import type { Problem, RunResult, TestCase } from '../../shared/problem';
 import { logger } from '../logger';
 import { compileOutput } from '../outputChannel';
 import type { JudgePanel } from '../panel/JudgePanel';
 import { writeProblem } from '../problem/testFile';
 import { settings } from '../settings';
-import { binaryPathFor, compile, type CompileResult } from './compile';
 import { isOutputCorrect } from './compare';
+import { binaryPathFor, compile, goBuildCommand, type CompileCommand, type CompileResult } from './compile';
+import { resolveCppCompiler } from './cppCompiler';
+import { cppBuildArgs, splitFlags } from './cppFlags';
 import { extractReadMarker, unreadHint } from './readMarker';
 import { deleteBinary, killRunning, runBinary } from './run';
+
+/** 插件自带的 C++ 头文件目录（相对插件根目录） */
+export const CPP_SUPPORT_DIR = 'cpp';
+export const DBG_HEADER = 'gocph-dbg.h';
 
 export class JudgeSession {
     private cancelled = false;
 
-    constructor(private readonly panel: JudgePanel) {}
+    constructor(
+        private readonly panel: JudgePanel,
+        /** 插件安装目录，用来找自带的 dbg.h */
+        private readonly extensionPath: string,
+    ) {}
 
     /** 全部运行：只编译一次，用例顺序执行，中途可停止 */
     async runAll(problem: Problem): Promise<void> {
@@ -40,7 +52,8 @@ export class JudgeSession {
 
     private async run(problem: Problem, tests: readonly TestCase[]): Promise<void> {
         this.cancelled = false;
-        if (!(await this.prepare(problem))) {
+        const language = languageOf(problem.srcPath) ?? 'go';
+        if (!(await this.prepare(problem, language))) {
             return;
         }
         const binPath = binaryPathFor(problem.srcPath);
@@ -50,7 +63,7 @@ export class JudgeSession {
                     logger.log('评测已取消');
                     break;
                 }
-                await this.judgeOne(problem.srcPath, binPath, test);
+                await this.judgeOne(problem.srcPath, binPath, test, language);
             }
         } finally {
             this.panel.post({ command: 'not-running' });
@@ -58,8 +71,25 @@ export class JudgeSession {
         }
     }
 
+    /** 按语言拼出编译命令 */
+    private compileCommand(srcPath: string, language: Language): CompileCommand {
+        if (language === 'go') {
+            return goBuildCommand(srcPath, settings.goCommand(), settings.goArgs());
+        }
+        const compiler = resolveCppCompiler(settings.cppCompiler());
+        const args = cppBuildArgs({
+            platform: process.platform,
+            userFlags: splitFlags(settings.cppFlags()),
+            sanitize: settings.cppSanitize(),
+            dbgHeader: path.join(this.extensionPath, CPP_SUPPORT_DIR, DBG_HEADER),
+            srcPath,
+            binPath: binaryPathFor(srcPath),
+        });
+        return { command: compiler.command, args, extraPath: compiler.extraPath };
+    }
+
     /** 保存源文件与用例文件，然后编译；编译失败把错误写进输出面板 */
-    private async prepare(problem: Problem): Promise<boolean> {
+    private async prepare(problem: Problem, language: Language): Promise<boolean> {
         try {
             const document = await vscode.workspace.openTextDocument(problem.srcPath);
             await document.save();
@@ -72,20 +102,23 @@ export class JudgeSession {
 
         compileOutput.hide();
         this.panel.post({ command: 'compiling-start' });
-        const result = await compile(problem.srcPath, {
-            goCommand: settings.goCommand(),
-            extraArgs: settings.goArgs(),
-        });
+        const command = this.compileCommand(problem.srcPath, language);
+        logger.log('编译', command.command, command.args.join(' '));
+        const result = await compile(command);
         this.panel.post({ command: 'compiling-stop' });
-        return this.reportCompile(result);
+        return this.reportCompile(result, language);
     }
 
-    private reportCompile(result: CompileResult): boolean {
+    private reportCompile(result: CompileResult, language: Language): boolean {
         if (!result.ok) {
             logger.error('编译失败', result);
+            const hint =
+                language === 'go'
+                    ? '提示: Go 是否已安装？请检查设置中的 Go命令。'
+                    : '提示: C++ 编译器是否已安装？Windows 可以用 winget install BrechtSanders.WinLibs.POSIX.UCRT 安装，或在设置「C++编译器」里填写 g++ 的完整路径。';
             compileOutput.show(
                 result.spawnError
-                    ? `无法启动编译器：${result.spawnError.message}\n\n提示: Go 是否已安装？请检查设置中的 Go命令 配置。`
+                    ? `无法启动编译器：${result.spawnError.message}\n\n${hint}`
                     : `退出码: ${result.exitCode} 编译错误:\n${result.stderr}`,
             );
             this.panel.post({ command: 'not-running' });
@@ -97,9 +130,9 @@ export class JudgeSession {
         return true;
     }
 
-    private async judgeOne(srcPath: string, binPath: string, test: TestCase): Promise<void> {
+    private async judgeOne(srcPath: string, binPath: string, test: TestCase, language: Language): Promise<void> {
         this.panel.post({ command: 'running', srcPath, id: test.id });
-        const raw = await runBinary(binPath, test.input, settings.timeoutMs());
+        const raw = await runBinary(binPath, test.input, settings.timeoutMs(), { unlimitedStack: language === 'cpp' });
         const { stderr, read } = extractReadMarker(raw.stderr);
         const run = { ...raw, stderr };
 

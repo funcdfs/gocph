@@ -194,9 +194,13 @@ std::vector<Case> cases = {
 1. **3.2（只动 Go）✅ 代码已完成（2026-12-11），未发版**：设置项整理、「忽略标准错误」默认打开、stderr 颜色、Go `dbg` 增强与颜色、`Alt+3` 切换、读取失败提示、`gocph read=N` 从 stderr 移除并改为「输入没读完」提醒。
    - 语言配置抽象挪到 3.3：等有了 C++ 这第二种语言再抽，避免只有一种实现时抽错形状。
    - 设置里的「接题语言」和 C++ 相关项也随 3.3 一起加。
-2. **3.3**：语言配置抽象 + C++ 跑起来：编译、`main_test.cpp`、接题、自动折叠、三个模板、Linux 的 `ulimit`。
-3. **3.4**：新 `dbg.h`、预编译头、Mac 的 `bits/stdc++.h`。
-4. **3.5**：C++ 片段库。
+2. **3.3 ✅ 代码已完成（2026-12-11）**：语言配置抽象 + C++ 跑起来：编译、`main_test.cpp`、接题、自动折叠、三个模板、Linux 的 `ulimit`。**`dbg.h` 从 3.4 提前到这里**（模板里有 `dbg(_case)`，没有它编译不过）。
+   - 模板以用户 2026 年最新写法为底：`#pragma region headers_and_definitions`、`cin.exceptions(...)`、3 空格缩进；保留 `print` / `println` 宏（旧 snippets 依赖）。
+   - 读取失败：`dbg.h` 装 terminate 处理函数，先刷出已有输出，再给中文提示，退出码 1。
+   - Windows 默认参数额外加 `-static`，编译器不在 PATH 里也能运行；找编译器时会去 winget / MSYS2 的安装目录找。
+   - CI 新增 extension job（Ubuntu，跑 `npm run check`，含 g++ 实际编译模板）。
+3. **3.4**：预编译头、Mac 的 `bits/stdc++.h`、CI 加 Mac。
+4. **3.5**：C++ 片段库（用户旧 snippets + tourist 代码，按用户风格改写）。
 
 ## 十、测试
 

@@ -196,6 +196,29 @@ export async function run(): Promise<void> {
         assert.strictEqual(doc.getText(), original, '一次撤销应还原整次切换');
     });
 
+    await test('C++：插入 tt 模板后 #pragma region 骨架自动折叠，Alt+3 切换 dbg', async () => {
+        const cppTemplates = JSON.parse(
+            fs.readFileSync(path.join(extensionRoot, 'snippets', 'cpp', 'templates.json'), 'utf-8'),
+        ) as Record<string, { body: string[] }>;
+        const file = path.join(workspace, 'void', 'cpp', 'main.cpp');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '// time: x\n\n\n');
+        const document = await vscode.workspace.openTextDocument(file);
+        const editor = await vscode.window.showTextDocument(document, { preview: false });
+        assert.strictEqual(document.languageId, 'cpp');
+
+        editor.selection = new vscode.Selection(2, 0, 2, 0);
+        await editor.insertSnippet(new vscode.SnippetString(cppTemplates.tt.body.join('\n')));
+        const ms = await waitFor('C++ 骨架被折叠', () => isFolded(editor, 2), 15_000);
+        console.log(`    折叠用时 ${ms}ms`);
+        assert.ok(document.lineAt(2).text.startsWith('#pragma region headers_and_definitions'));
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.ok(document.getText().includes('   // dbg(_case);'), 'dbg(_case) 应被注释');
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.ok(document.getText().includes('\n   dbg(_case);'), '再切换一次应取消注释');
+    });
+
     if (failures.length > 0) {
         throw new Error(`${failures.length} 个集成测试失败: ${failures.join('; ')}`);
     }

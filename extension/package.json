@@ -1,7 +1,7 @@
 {
     "name": "gocph",
-    "displayName": "GoCPH - Go Test Runner",
-    "description": "Go 程序测试运行器，支持输入输出对比测试",
+    "displayName": "GoCPH - Go / C++ Test Runner",
+    "description": "Go / C++ 算法竞赛测试运行器：一键跑样例、对比输出、浏览器接题",
     "license": "GPL-3.0-or-later",
     "publisher": "funcdfs",
     "version": "3.2.0",
@@ -13,6 +13,8 @@
     "keywords": [
         "go",
         "golang",
+        "c++",
+        "cpp",
         "competitive programming",
         "codeforces",
         "atcoder",
@@ -29,7 +31,8 @@
     ],
     "main": "dist/extension.js",
     "activationEvents": [
-        "onLanguage:go"
+        "onLanguage:go",
+        "onLanguage:cpp"
     ],
     "contributes": {
         "viewsContainers": {
@@ -115,6 +118,10 @@
             {
                 "language": "go",
                 "path": "./snippets/templates.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/templates.json"
             }
         ],
         "views": {
@@ -166,11 +173,18 @@
             {
                 "key": "tab",
                 "command": "tab",
-                "when": "editorTextFocus && !editorTabMovesFocus && !inSnippetMode && editorLangId == 'go' && suggestWidgetVisible"
+                "when": "editorTextFocus && !editorTabMovesFocus && !inSnippetMode && (editorLangId == 'go' || editorLangId == 'cpp') && suggestWidgetVisible"
             }
         ],
         "configurationDefaults": {
             "[go]": {
+                "editor.tabCompletion": "off",
+                "editor.snippetSuggestions": "top",
+                "editor.suggestSelection": "first",
+                "editor.acceptSuggestionOnEnter": "on",
+                "editor.suggest.snippetsPreventQuickSuggestions": true
+            },
+            "[cpp]": {
                 "editor.tabCompletion": "off",
                 "editor.snippetSuggestions": "top",
                 "editor.suggestSelection": "first",
@@ -181,6 +195,20 @@
         "configuration": {
             "title": "GoCPH",
             "properties": {
+                "gocph.接题语言": {
+                    "type": "string",
+                    "order": 0,
+                    "default": "Go",
+                    "enum": [
+                        "Go",
+                        "C++"
+                    ],
+                    "enumDescriptions": [
+                        "生成 main.go 和 main_test.go。",
+                        "生成 main.cpp 和 main_test.cpp。"
+                    ],
+                    "markdownDescription": "浏览器接题、新建 void 题目时生成哪种语言的文件。运行、结果面板、折叠、`Alt+3` 都按当前打开文件的后缀自动判断，和这一项无关。"
+                },
                 "gocph.Go运行方式": {
                     "type": "string",
                     "order": 1,
@@ -219,6 +247,32 @@
                     "order": 3,
                     "default": "go",
                     "markdownDescription": "编译 Go 用的命令。`go` 不在 PATH 里时填完整路径，例如 `C:\\Go\\bin\\go.exe`。"
+                },
+                "gocph.C++编译器": {
+                    "type": "string",
+                    "order": 4,
+                    "default": "",
+                    "markdownDescription": "编译 C++ 用的编译器。留空时自动选择：Windows / Linux 用 `g++`，Mac 用 `clang++`；Windows 上 `g++` 不在 PATH 里时，会自动去 winget 安装的 WinLibs、MSYS2 等常见位置找。"
+                },
+                "gocph.C++编译参数": {
+                    "type": "string",
+                    "order": 5,
+                    "default": "",
+                    "markdownDescription": "留空时用插件内置的当前系统默认参数；填了就完全按填的来，不和默认值合并。插件另外会自动加上 `-include gocph-dbg.h`（让 `dbg` 可用）和源文件、输出路径。\n\n内置默认值：\n\n- **Windows（g++）**：`-std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wlogical-op -Wshift-overflow=2 -Wduplicated-cond -Wcast-qual -Wcast-align -D_GLIBCXX_DEBUG -fmax-errors=1 -static -Wl,--stack=536870912`\n- **Linux（g++）**：同上，去掉 `-static -Wl,--stack=...`，运行前自动 `ulimit -s unlimited`\n- **Mac（clang++）**：`-std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wshift-overflow -Wcast-qual -Wcast-align -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG -ferror-limit=1 -Wl,-stack_size,0x20000000`"
+                },
+                "gocph.C++预设": {
+                    "type": "string",
+                    "order": 6,
+                    "default": "标准",
+                    "enum": [
+                        "标准",
+                        "加 sanitizer"
+                    ],
+                    "enumDescriptions": [
+                        "只用上面的编译参数。",
+                        "额外加 -fsanitize=address,undefined，能抓数组越界、整数溢出等未定义行为，编译和运行都更慢。只在 Linux / Mac 生效（Windows 的 MinGW 不支持）。"
+                    ],
+                    "markdownDescription": "在编译参数之外是否加 sanitizer。"
                 },
                 "gocph.超时时间": {
                     "type": "number",

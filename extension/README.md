@@ -1,21 +1,22 @@
-# GoCPH — Go 算法竞赛测试运行器
+# GoCPH — Go / C++ 算法竞赛测试运行器
 
 <img src="https://raw.githubusercontent.com/funcdfs/gocph/main/extension/icon.png" width="96" alt="GoCPH" />
 
-面向算法竞赛的 VS Code 扩展：一键跑样例、对拍输出、Competitive Companion 接题，外加一整套 Go 竞赛代码片段。
+面向算法竞赛的 VS Code 扩展：一键跑样例、对拍输出、Competitive Companion 接题，外加一整套 Go 竞赛代码片段和 C++ 模板。打开 `.go` 文件按 Go 处理，打开 `.cpp` 文件按 C++ 处理。
 
 ## 功能
 
-- **样例测试**：读取 `main_test.go` 中的用例，编译并逐个运行 `main.go`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
+- **样例测试**：读取 `main_test.go` / `main_test.cpp` 中的用例，编译并逐个运行 `main.go` / `main.cpp`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
+- **C++ 支持**：g++（Mac 上 clang++）编译，默认参数以 tourist 的为基础；插件自带 `gocph-dbg.h`，本地编译时自动可用，模板里不用 `#ifdef LOCAL`。Windows 上找不到 `g++` 时自动去 winget / MSYS2 的安装位置找。设置「接题语言」决定接题时生成哪种语言。
 - **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。stderr 按颜色码上色，颜色跟随 VS Code 主题；输入没读完时会提醒还剩哪些数据。
 - **调试输出**：模板自带 `dbg(a, b[i], f(x))`，打印行号、参数原文和值（结构体带字段名、map 按 key 排序）。`Alt+3` 把所有 `dbg` 调用行和 `dbg` 函数本身一起注释 / 取消注释，提交前按一下即可。
 - **读取失败即停**：读不到值或类型不对时，程序立刻退出，面板里显示是读第几个值时失败、期望什么类型。
 - **Competitive Companion**：内置监听端口（默认 27121，与 CPH 兼容），浏览器插件一点即可生成题目目录、`main.go` 与带样例的 `main_test.go`。
 - **代码片段**：166 条 Go 竞赛片段，按类别分层放在 `snippets/` 目录下分开维护，含五个主模板和常用算法模板（并查集、线段树、树链剖分、最短路、数位 DP、后缀数组、AC 自动机、凸包等）。
-- **自动折叠骨架**：插入模板后自动折叠 `// #region main` 里的 IO 骨架，只留下 `solve()`，且不打断 snippet 的 tabstop 跳转。
-- **region 折叠支持**：内置 Go 的 `// #region` / `// #endregion` 折叠区域识别（gopls 不提供此能力），折叠箭头始终可用。
+- **自动折叠骨架**：插入模板后自动折叠 IO 骨架（Go 的 `// #region main`、C++ 的 `#pragma region headers_and_definitions`），只留下 `solve()`，且不打断 snippet 的 tabstop 跳转。
+- **region 折叠支持**：内置 Go 的 `// #region` 与 C++ 的 `#pragma region` 折叠区域识别（gopls、clangd 不一定提供），折叠箭头始终可用。
 
-## 补全与 Tab 的行为（只对 Go 文件生效）
+## 补全与 Tab 的行为（只对 Go / C++ 文件生效）
 
 这些设置由插件提供默认值，装好即生效，不用手动配置：
 
@@ -41,7 +42,8 @@
 
 ```
 snippets/
-├── templates.json            模板：cp / cpf / tt / ttf / ttna
+├── templates.json            Go 模板：cp / cpf / tt / ttf / ttna
+├── cpp/templates.json        C++ 模板：cp / tt / ttna
 ├── io.json                   读入与输出
 ├── basic.json                排序、查找、前缀和、位运算、循环等基本操作
 ├── dp.json                   动态规划与背包
@@ -96,6 +98,10 @@ snippets/
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
+| `gocph.接题语言` | `Go` | 浏览器接题、新建 void 时生成 Go 还是 C++ 文件 |
+| `gocph.C++编译器` | `""` | 留空自动选择（Windows / Linux 用 `g++`，Mac 用 `clang++`） |
+| `gocph.C++编译参数` | `""` | 留空用当前系统的默认参数；填了就完全按填的来 |
+| `gocph.C++预设` | `标准` | 「加 sanitizer」在 Linux / Mac 上额外加 `-fsanitize=address,undefined` |
 | `gocph.Go运行方式` | `标准编译` | 下拉选择：标准编译 / 关闭优化和内联（`-gcflags "all=-N -l"`）/ 开启竞态检测（`-race`）/ 去掉调试信息（`-ldflags "-s -w"`）/ 自定义 |
 | `gocph.Go编译参数` | `""` | 仅「自定义」时使用，写在 `go build` 之后的参数 |
 | `gocph.Go命令` | `go` | 编译 Go 用的命令 |
@@ -134,7 +140,7 @@ src/
 └── webview/            React 结果面板：App 持有全部状态，components/ 只通过回调表达意图
 ```
 
-题目数据只存在 `main_test.go` 里（头部注释是元数据，`Run(t, []Case{...}, main)` 是用例，末尾块注释是白板），没有额外的 json。
+题目数据只存在用例文件里，没有额外的 json：`main_test.go` 的头部注释是元数据、`Run(t, []Case{...}, main)` 是用例、末尾块注释是白板；`main_test.cpp` 同样的头部和白板，用例在 `std::vector<Case> cases = {...}` 里（见 `problem/cppTestFile.ts`）。C++ 的 `dbg` 在 `cpp/gocph-dbg.h`，编译参数在 `judge/cppFlags.ts`。
 
 ## 依赖
 

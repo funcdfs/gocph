@@ -1,6 +1,6 @@
 /**
  * Competitive Companion 集成：本地 HTTP 服务接收浏览器扩展发来的题目，
- * 按 problem/layout 的规则建目录、写 main.go 与 main_test.go，然后在编辑器里打开。
+ * 按 problem/layout 的规则建目录、按「接题语言」写源文件与用例文件，然后在编辑器里打开。
  */
 import * as http from 'http';
 import * as path from 'path';
@@ -94,7 +94,7 @@ async function handleProblem(data: CompanionPayload, { panel, activeFile }: Comp
         return;
     }
 
-    const dir = await resolveTargetDir(problemDirFor(root, data.url, data.name));
+    const dir = await resolveTargetDir(problemDirFor(root, data.url, data.name, settings.newProblemLanguage()));
     if (!dir) {
         logger.log('用户取消建题');
         return;
@@ -124,7 +124,7 @@ async function resolveTargetDir(dir: ProblemDir): Promise<ProblemDir | undefined
         return dir;
     }
     if (choice === '新增') {
-        return problemDirAt(nextAvailableDir(dir.dirPath));
+        return problemDirAt(nextAvailableDir(dir.dirPath), dir.language);
     }
     return undefined;
 }

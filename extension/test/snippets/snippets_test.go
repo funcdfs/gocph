@@ -23,6 +23,10 @@ func loadAll(t *testing.T) map[string]map[string]snippet {
 	t.Helper()
 	all := map[string]map[string]snippet{}
 	err := filepath.WalkDir(snippetsDir, func(p string, d os.DirEntry, err error) error {
+		// C++ 片段在 snippets/cpp/ 下，由 src/host/judge/cppTemplates.test.ts 用 g++ 检查
+		if err == nil && d.IsDir() && d.Name() == "cpp" {
+			return filepath.SkipDir
+		}
 		if err != nil || d.IsDir() || filepath.Ext(d.Name()) != ".json" {
 			return err
 		}

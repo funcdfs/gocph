@@ -2,22 +2,56 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import { matchRegionPairs } from './regionMatcher';
-import { findSkeletonLine, MAX_REPLACED_LENGTH, SKELETON_START, skeletonInsertionLine } from './skeleton';
+import { findSkeletonLine, MAX_REPLACED_LENGTH, SKELETON_START, SKELETON_STARTS, skeletonInsertionLine } from './skeleton';
 
 /** 片段按类别放在 snippets/ 目录下（可以有子目录）。这里列出所有文件，路径统一用 / 分隔 */
 const snippetsDir = path.join(__dirname, '../../../snippets');
-const snippetFiles = (): string[] =>
+const allSnippetFiles = (): string[] =>
     fs
         .readdirSync(snippetsDir, { recursive: true })
         .map((file) => String(file).split(path.sep).join('/'))
         .filter((file) => file.endsWith('.json'))
         .sort();
+/** Go 片段：snippets/cpp/ 之外的全部文件；C++ 片段与 Go 同名是有意的（同一算法同一前缀） */
+const snippetFiles = (): string[] => allSnippetFiles().filter((file) => !file.startsWith('cpp/'));
+const cppSnippetFiles = (): string[] => allSnippetFiles().filter((file) => file.startsWith('cpp/'));
 const readSnippets = (file: string): Record<string, { body: string[] }> =>
     JSON.parse(fs.readFileSync(path.join(snippetsDir, file), 'utf-8'));
 /** 合并读取全部文件，保证测试的是用户实际会插入的文本 */
 const snippets = Object.assign({}, ...snippetFiles().map(readSnippets)) as Record<string, { body: string[] }>;
+const cppSnippets = Object.assign({}, ...cppSnippetFiles().map(readSnippets)) as Record<string, { body: string[] }>;
 const TEMPLATES = ['cp', 'cpf', 'tt', 'ttf', 'ttna'] as const;
+const CPP_TEMPLATES = ['cp', 'tt', 'ttna'] as const;
 const bodyOf = (name: string): string => snippets[name].body.join('\n');
+
+describe('C++ 模板与折叠标记的契约', () => {
+    it('三个模板都在 cpp/templates.json 里，C++ 片段名不重复', () => {
+        const templates = readSnippets('cpp/templates.json');
+        expect(Object.keys(templates).sort()).toEqual([...CPP_TEMPLATES].sort());
+        const seen = new Set<string>();
+        for (const file of cppSnippetFiles()) {
+            for (const name of Object.keys(readSnippets(file))) {
+                expect(seen.has(name), `C++ 片段 ${name} 重复`).toBe(false);
+                seen.add(name);
+            }
+        }
+    });
+
+    it.each(CPP_TEMPLATES)('%s 的第一行是 #pragma region，且与 #pragma endregion 配对，$0 在骨架之外', (name) => {
+        const lines = cppSnippets[name].body;
+        expect(SKELETON_STARTS.cpp.test(lines[0])).toBe(true);
+        const pair = matchRegionPairs(lines, 'cpp').find((p) => p.start === 0);
+        expect(pair).toBeDefined();
+        expect(lines[pair!.end]).toMatch(/^#pragma endregion headers_and_definitions\b/);
+        expect(lines.findIndex((l) => l.includes('$0'))).toBeGreaterThan(pair!.end);
+        expect(skeletonInsertionLine({ text: lines.join('\n'), rangeLength: 2, startLine: 4, endLine: 4 }, 'cpp')).toBe(4);
+    });
+
+    it('也认旧版模板的 #pragma region github_funcdfs', () => {
+        expect(SKELETON_STARTS.cpp.test('#pragma region github_funcdfs // clang-format off')).toBe(true);
+        expect(SKELETON_STARTS.cpp.test('#pragma region other')).toBe(false);
+    });
+});
 
 describe('模板 snippet 与折叠标记的契约', () => {
     it('五个模板都在 templates.json 里，且每个片段名在所有文件中只出现一次', () => {
@@ -38,7 +72,7 @@ describe('模板 snippet 与折叠标记的契约', () => {
             contributes: { snippets: { path: string }[] };
         };
         const registered = manifest.contributes.snippets.map((s) => s.path.replace(/^\.\//, '').replace(/^snippets\//, '')).sort();
-        expect(registered).toEqual(snippetFiles());
+        expect(registered).toEqual(allSnippetFiles());
     });
 
     it('Tab 跳转位置：每个片段最多一个 $0，模板之外不含 region 标记', () => {

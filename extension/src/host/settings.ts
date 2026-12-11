@@ -1,7 +1,12 @@
 import * as vscode from 'vscode';
+import type { Language } from '../shared/language';
 
 /** 键名与 package.json 的 contributes.configuration 保持一致 */
 type SettingKey =
+    | '接题语言'
+    | 'C++编译器'
+    | 'C++编译参数'
+    | 'C++预设'
     | 'Go运行方式'
     | 'Go编译参数'
     | 'Go命令'
@@ -39,6 +44,13 @@ export const settings = {
         return preset ? [...preset] : read('Go编译参数', '').split(' ').filter(Boolean);
     },
     goCommand: (): string => read('Go命令', 'go').trim() || 'go',
+    /** 浏览器接题、新建 void 时生成哪种语言的文件 */
+    newProblemLanguage: (): Language => (read<string>('接题语言', 'Go') === 'C++' ? 'cpp' : 'go'),
+    /** 空字符串表示按系统自动选择 */
+    cppCompiler: (): string => read('C++编译器', ''),
+    /** 空字符串表示用当前系统的默认参数 */
+    cppFlags: (): string => read('C++编译参数', ''),
+    cppSanitize: (): boolean => read<string>('C++预设', '标准') === '加 sanitizer',
     autoShowPanel: (): boolean => read('自动显示结果面板', true),
     companionPort: (): number => read('Companion端口', 27121),
     autoFold: (): boolean => read('自动折叠骨架', true),

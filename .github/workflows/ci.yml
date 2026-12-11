@@ -21,3 +21,23 @@ jobs:
         run: go vet ./tool/... ./extension/test/...
       - name: Test infrastructure
         run: go test -race ./tool/... ./extension/test/...
+
+  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板的真实编译，Ubuntu 自带 g++）
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: g++ --version
+      - run: npm ci
+      - run: npm run check

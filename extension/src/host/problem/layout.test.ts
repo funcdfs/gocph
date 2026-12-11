@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { cleanName, fileStatusOf, isInAllowedDirectory, problemPathsOf, relativeDirFor, testFileOf } from './layout';
+import { cleanName, fileStatusOf, isInAllowedDirectory, problemDirAt, problemPathsOf, relativeDirFor, testFileOf } from './layout';
 
 /** Windows 下 path.parse/join 输出反斜杠，期望值按平台折叠分隔符 */
 const norm = (p: string): string => p.replaceAll('/', path.sep);
@@ -65,5 +65,31 @@ describe('文件状态与配对', () => {
             testPath: norm('/repo/cf/1/A/main_test.go'),
         });
         expect(problemPathsOf('/repo/cf/1/A/main.go').testPath).toBe(norm('/repo/cf/1/A/main_test.go'));
+    });
+});
+
+describe('C++ 题目', () => {
+    it('main.cpp 是题目，main_test.cpp 是用例文件，其他后缀不算', () => {
+        expect(fileStatusOf('/repo/cf/1/A/main.cpp')).toBe('valid');
+        expect(fileStatusOf('/repo/cf/1/A/main_test.cpp')).toBe('is-test-file');
+        expect(fileStatusOf('/repo/cf/1/A/main.py')).toBe('not-allowed');
+        expect(fileStatusOf('/repo/tool/x.cpp')).toBe('not-allowed');
+    });
+
+    it('main.cpp 与 main_test.cpp 互相配对', () => {
+        expect(problemPathsOf('/repo/cf/1/A/main_test.cpp')).toEqual({
+            srcPath: '/repo/cf/1/A/main.cpp',
+            testPath: norm('/repo/cf/1/A/main_test.cpp'),
+        });
+        expect(testFileOf('/repo/cf/1/A/main.cpp')).toBe(norm('/repo/cf/1/A/main_test.cpp'));
+    });
+
+    it('按语言决定建题时的文件名', () => {
+        expect(problemDirAt('/repo/void/x', 'cpp')).toMatchObject({
+            language: 'cpp',
+            srcPath: norm('/repo/void/x/main.cpp'),
+            testPath: norm('/repo/void/x/main_test.cpp'),
+        });
+        expect(problemDirAt('/repo/void/x', 'go').srcPath).toBe(norm('/repo/void/x/main.go'));
     });
 });

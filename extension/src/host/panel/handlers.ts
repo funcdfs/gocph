@@ -10,6 +10,7 @@ import type { JudgeSession } from '../judge/session';
 import { logger } from '../logger';
 import { createVoidProblem } from '../problem/create';
 import { writeProblem } from '../problem/testFile';
+import { settings } from '../settings';
 import { readDocumentText, showDocument, workspaceRoot } from '../workspace';
 import type { JudgePanel, WebviewMessageHandler } from './JudgePanel';
 
@@ -64,7 +65,7 @@ export function createMessageHandler({ panel, session, activeFile }: HandlerDeps
                     panel.notify('请先打开一个工作区文件夹', 'error');
                     return;
                 }
-                const dir = createVoidProblem(root);
+                const dir = createVoidProblem(root, settings.newProblemLanguage());
                 logger.log('创建 void 题目', dir.dirPath);
                 await showDocument(dir.srcPath);
                 activeFile.refresh();
