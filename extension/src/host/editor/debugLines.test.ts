@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { findDbgBlock, toggleDebugLines } from './debugLines';
+import { commentDebugLines, findDbgBlock, toggleDebugLines } from './debugLines';
 
 const GO = [
     'var _readCnt int',
@@ -109,6 +109,18 @@ describe('toggleDebugLines - C++', () => {
     it('C++ 没有 dbg 函数块的概念', () => {
         const r = toggleDebugLines(['func dbg(args ...any) {', '}'], 'cpp');
         expect(r.block).toBe(false);
+    });
+});
+
+describe('commentDebugLines', () => {
+    it('有未注释的调试代码时与 toggle 一样注释', () => {
+        expect(commentDebugLines(GO, 'go')).toEqual(toggleDebugLines(GO, 'go'));
+    });
+    it('已经全部注释时不会再打开', () => {
+        const commented = toggleDebugLines(GO, 'go').lines;
+        const r = commentDebugLines(commented, 'go');
+        expect(r.action).toBe('none');
+        expect(r.lines).toEqual(commented);
     });
 });
 

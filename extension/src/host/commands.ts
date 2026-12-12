@@ -3,7 +3,7 @@
  */
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { toggleDebugLines, type DebugLanguage } from './editor/debugLines';
+import { applyDebugLines, debugLanguageOf, describeDebugChange } from './editor/debugEdit';
 import type { ActiveFileTracker } from './editor/activeFile';
 import type { JudgeSession } from './judge/session';
 import { logger } from './logger';
@@ -32,48 +32,19 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     ];
 }
 
-/** 当前文件的语言是否支持 Alt+3；其他语言返回 undefined */
-function debugLanguageOf(document: vscode.TextDocument): DebugLanguage | undefined {
-    if (document.languageId === 'go') {
-        return 'go';
-    }
-    if (document.languageId === 'cpp') {
-        return 'cpp';
-    }
-    return undefined;
-}
-
 /** Alt+3：把当前文件的调试代码整体注释 / 取消注释，一次撤销即可还原 */
 async function toggleDebug(): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         return;
     }
-    const language = debugLanguageOf(editor.document);
-    if (!language) {
+    if (!debugLanguageOf(editor.document)) {
         void vscode.window.setStatusBarMessage('GoCPH: 只支持 Go 和 C++ 文件', 3000);
         return;
     }
-
-    const document = editor.document;
-    const before = Array.from({ length: document.lineCount }, (_, i) => document.lineAt(i).text);
-    const result = toggleDebugLines(before, language);
-    if (result.action === 'none') {
-        void vscode.window.setStatusBarMessage('GoCPH: 没有找到调试代码', 3000);
-        return;
-    }
-
-    await editor.edit((builder) => {
-        result.lines.forEach((line, i) => {
-            if (line !== before[i]) {
-                builder.replace(document.lineAt(i).range, line);
-            }
-        });
-    });
-
-    const verb = result.action === 'commented' ? '已注释' : '已取消注释';
-    const block = result.block ? '和 dbg 函数' : '';
-    void vscode.window.setStatusBarMessage(`GoCPH: ${verb} ${result.calls} 行调试代码${block}`, 3000);
+    const result = await applyDebugLines(editor.document, 'toggle');
+    const text = result.action === 'none' ? '没有找到调试代码' : describeDebugChange(result);
+    void vscode.window.setStatusBarMessage(`GoCPH: ${text}`, 3000);
 }
 
 /**

@@ -119,3 +119,12 @@ export function toggleDebugLines(input: readonly string[], language: DebugLangua
 
     return { lines, action: 'none', calls: 0, block: false };
 }
+
+/**
+ * 只注释、不取消注释：全部用例通过后自动收尾用。
+ * 已经全部注释（或没有调试代码）时返回 action 为 none，原样不动。
+ */
+export function commentDebugLines(input: readonly string[], language: DebugLanguage): ToggleResult {
+    const result = toggleDebugLines(input, language);
+    return result.action === 'commented' ? result : { lines: [...input], action: 'none', calls: 0, block: false };
+}

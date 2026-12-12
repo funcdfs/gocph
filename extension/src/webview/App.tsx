@@ -59,7 +59,7 @@ export function App() {
             case 'new-problem':
                 flushSave();
                 setProblem(message.problem);
-                setResults({});
+                setResults(message.results ?? {});
                 setRunningId(null);
                 setView({
                     fileStatus: message.fileStatus,

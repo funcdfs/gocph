@@ -338,6 +338,12 @@
                     ],
                     "markdownDescription": "在编译参数之外是否加 sanitizer。"
                 },
+                "gocph.配置C++语言服务": {
+                    "type": "boolean",
+                    "order": 7,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，第一次打开 `.cpp` 文件就把插件自带的 `dbg.h` 写进已安装的 C++ 语言服务的用户设置：clangd 写 `clangd.fallbackFlags`（只对没有 `compile_commands.json` 的文件生效），微软 C/C++ 扩展写 `C_Cpp.default.forcedInclude` 等。这样代码里不写 `#include` 也不会把 `dbg` 标红。只改插件自己的条目，插件升级后自动换成新路径；关掉时把这些条目清掉。"
+                },
                 "gocph.超时时间": {
                     "type": "number",
                     "order": 10,
@@ -356,6 +362,26 @@
                     "order": 12,
                     "default": true,
                     "markdownDescription": "编译成功时不弹出编译器的警告信息。关掉后，有警告就在「输出」面板里显示。"
+                },
+                "gocph.全部通过后注释dbg": {
+                    "type": "boolean",
+                    "order": 13,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，「全部运行」的用例都通过后，自动把源文件里的 `dbg(...)` 调用（Go 连同 `dbg` 函数本身）注释掉，等同于按一次 `Alt+3`，但只注释不取消。面板里这次运行的调试输出照常保留。再按 `Alt+3` 可恢复。单独运行某个用例不会触发。"
+                },
+                "gocph.开启自动保存": {
+                    "type": "boolean",
+                    "order": 14,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，只要 VS Code 的 `#files.autoSave#` 是 `off`（包括你手动关掉、工作区里写了 `off`），插件就把它改成 `afterDelay`，改完代码不用再按 `Ctrl+S`。已经是其他自动保存方式的不动。想自己管自动保存，先关掉这一项；关掉不会把自动保存再关上。"
+                },
+                "gocph.缩进宽度": {
+                    "type": "integer",
+                    "order": 15,
+                    "default": 3,
+                    "minimum": 0,
+                    "maximum": 16,
+                    "markdownDescription": "题目文件（`cf` / `atcoder` / `void` 等目录下的 `.go` / `.cpp`，和结果面板识别题目的规则相同）的 Tab 显示宽度和缩进宽度，默认 3。只作用于这些文件，其他文件不受影响；不改 Tab / 空格的选择。设为 `0` 表示不接管，按 VS Code 自己的设置来。"
                 },
                 "gocph.自动显示结果面板": {
                     "type": "boolean",

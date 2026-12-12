@@ -13,8 +13,11 @@ import { registerCommands } from './host/commands';
 import { startCompanionServer } from './host/companion/server';
 import { ActiveFileTracker } from './host/editor/activeFile';
 import { registerAutoFold } from './host/editor/autoFold';
+import { registerAutoSave } from './host/editor/autoSave';
+import { registerCppLsp } from './host/editor/cppLsp';
 import { registerRegionFolding } from './host/editor/folding';
 import { RecentFiles } from './host/editor/recentFiles';
+import { registerTabSize } from './host/editor/tabSize';
 import { JudgeSession } from './host/judge/session';
 import { logger } from './host/logger';
 import { compileOutput } from './host/outputChannel';
@@ -35,6 +38,9 @@ export function activate(context: vscode.ExtensionContext): void {
         ...activeFile.register(),
         ...registerRegionFolding(),
         registerAutoFold(),
+        registerAutoSave(),
+        registerTabSize(),
+        registerCppLsp(context.extensionPath),
         startCompanionServer({ panel, activeFile }),
         createStatusBarItem(),
         compileOutput,

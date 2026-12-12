@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import * as vscode from 'vscode';
 import type { HostMessage, NotificationType, WebviewMessage } from '../../shared/protocol';
 import { logger } from '../logger';
+import { ResultCache } from './resultCache';
 
 export type WebviewMessageHandler = (message: WebviewMessage) => Promise<void> | void;
 
@@ -11,6 +12,9 @@ export type WebviewMessageHandler = (message: WebviewMessage) => Promise<void> |
  * 面板隐藏时 webview 会被销毁（retainContextWhenHidden = false），再次显示后
  * webview 会发 get-initial-problem 重新同步。因此 new-problem 从不缓冲（届时会重算），
  * 其余消息（运行结果等）缓冲到那时再回放。
+ *
+ * 运行结果另外按题目缓存一份（含 stderr 里的 dbg 输出），每次推 new-problem 时带上：
+ * 面板切走再切回、在两道题之间来回切，上一轮的结果都还在；该题重新编译时清掉。
  */
 export class JudgePanel implements vscode.WebviewViewProvider {
     static readonly viewType = 'gocph.judgeView';
@@ -18,6 +22,7 @@ export class JudgePanel implements vscode.WebviewViewProvider {
     private view?: vscode.WebviewView;
     private buffer: HostMessage[] = [];
     private handler: WebviewMessageHandler = () => undefined;
+    private readonly results = new ResultCache();
 
     constructor(private readonly extensionUri: vscode.Uri) {}
 
@@ -58,6 +63,7 @@ export class JudgePanel implements vscode.WebviewViewProvider {
     }
 
     post(message: HostMessage): void {
+        message = this.results.track(message);
         if (this.view?.visible) {
             void this.view.webview.postMessage(message);
             return;
