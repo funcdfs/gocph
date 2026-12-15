@@ -59,7 +59,7 @@ export function App() {
             case 'new-problem':
                 flushSave();
                 setProblem(message.problem);
-                setResults({});
+                setResults(message.results ?? {});
                 setRunningId(null);
                 setView({
                     fileStatus: message.fileStatus,
@@ -151,6 +151,7 @@ export function App() {
     }, [notify]);
 
     const openFile = useCallback((filePath: string) => host.post({ command: 'open-file', filePath }), []);
+    const openUrl = useCallback((url: string) => host.post({ command: 'open-url', url }), []);
     const createVoid = useCallback(() => host.post({ command: 'create-void' }), []);
     const copySource = useCallback(() => {
         if (problemRef.current) {
@@ -182,6 +183,7 @@ export function App() {
                     onRunOne={runOne}
                     onStop={stop}
                     onOpenFile={openFile}
+                    onOpenUrl={openUrl}
                     onCreateVoid={createVoid}
                     onCopySource={copySource}
                     notify={notify}

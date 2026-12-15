@@ -1,0 +1,104 @@
+{
+	"minHeap": {
+		"prefix": "minHeap",
+		"body": [
+			"type minHeap []int",
+			"func (h minHeap) Len() int           { return len(h) }",
+			"func (h minHeap) Less(i, j int) bool { return h[i] < h[j] }",
+			"func (h minHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }",
+			"func (h *minHeap) Push(x any)        { *h = append(*h, x.(int)) }",
+			"func (h *minHeap) Pop() any          { old := *h; n := len(old); x := old[n-1]; *h = old[0 : n-1]; return x }"
+		],
+		"description": "int 最小堆：每次都吐出当前最小的那个。h := &minHeap{}; heap.Push(h, x); x := heap.Pop(h).(int)。 别忘了 import \"container/heap\"。"
+	},
+	"maxHeap": {
+		"prefix": "maxHeap",
+		"body": [
+			"type maxHeap []int",
+			"func (h maxHeap) Len() int           { return len(h) }",
+			"func (h maxHeap) Less(i, j int) bool { return h[i] > h[j] }",
+			"func (h maxHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }",
+			"func (h *maxHeap) Push(x any)        { *h = append(*h, x.(int)) }",
+			"func (h *maxHeap) Pop() any          { old := *h; n := len(old); x := old[n-1]; *h = old[0 : n-1]; return x }"
+		],
+		"description": "int 最大堆：每次都吐出当前最大的那个。用法和 minHeap 相同。 别忘了 import \"container/heap\"。"
+	},
+	"fheap": {
+		"prefix": "fheap",
+		"body": [
+			"type fheap[T any] struct {",
+			"\tdata []T",
+			"\tless func(x, y T) bool",
+			"}",
+			"func (h fheap[T]) Len() int           { return len(h.data) }",
+			"func (h fheap[T]) Less(i, j int) bool { return h.less(h.data[i], h.data[j]) }",
+			"func (h fheap[T]) Swap(i, j int)      { h.data[i], h.data[j] = h.data[j], h.data[i] }",
+			"func (h *fheap[T]) Push(v any)        { h.data = append(h.data, v.(T)) }",
+			"func (h *fheap[T]) Pop() (v any) {",
+			"\told := h.data",
+			"\th.data, v = old[:len(old)-1], old[len(old)-1]",
+			"\treturn",
+			"}",
+			"func (h *fheap[T]) push(v T) { heap.Push(h, v) }",
+			"func (h *fheap[T]) pop() T   { return heap.Pop(h).(T) }"
+		],
+		"description": "什么都能装的优先队列：元素类型和「谁排前面」都由你说了算。 别忘了 import \"container/heap\"。"
+	},
+	"monoStack": {
+		"prefix": "monoStack",
+		"body": [
+			"monoStack := func(a []int) (left, right []int) {",
+			"\tn := len(a)",
+			"\tleft, right = make([]int, n), make([]int, n)",
+			"\tst := []int{}",
+			"\tfor i := 0; i < n; i++ {",
+			"\t\tfor len(st) > 0 && a[st[len(st)-1]] >= a[i] {",
+			"\t\t\tst = st[:len(st)-1]",
+			"\t\t}",
+			"\t\tif len(st) > 0 {",
+			"\t\t\tleft[i] = st[len(st)-1]",
+			"\t\t} else {",
+			"\t\t\tleft[i] = -1",
+			"\t\t}",
+			"\t\tst = append(st, i)",
+			"\t}",
+			"\tst = st[:0]",
+			"\tfor i := n - 1; i >= 0; i-- {",
+			"\t\tfor len(st) > 0 && a[st[len(st)-1]] >= a[i] {",
+			"\t\t\tst = st[:len(st)-1]",
+			"\t\t}",
+			"\t\tif len(st) > 0 {",
+			"\t\t\tright[i] = st[len(st)-1]",
+			"\t\t} else {",
+			"\t\t\tright[i] = n",
+			"\t\t}",
+			"\t\tst = append(st, i)",
+			"\t}",
+			"\treturn",
+			"}"
+		],
+		"description": "单调栈：对每个位置，找出左边和右边第一个比它小的元素在哪。求「每段区间的最小值之和」这类题的好帮手。"
+	},
+	"slidingWindow": {
+		"prefix": "slidingWindow",
+		"body": [
+			"slidingWindow := func(a []int, k int, less func(x, y int) bool) []int {",
+			"\tres := make([]int, 0, max(len(a)-k+1, 0))",
+			"\tq := []int{} // 存下标，对应的值按 less 单调",
+			"\tfor i, v := range a {",
+			"\t\tfor len(q) > 0 && !less(a[q[len(q)-1]], v) {",
+			"\t\t\tq = q[:len(q)-1]",
+			"\t\t}",
+			"\t\tq = append(q, i)",
+			"\t\tif i-q[0] >= k {",
+			"\t\t\tq = q[1:]",
+			"\t\t}",
+			"\t\tif i >= k-1 {",
+			"\t\t\tres = append(res, a[q[0]])",
+			"\t\t}",
+			"\t}",
+			"\treturn res}"
+		],
+		"description": "固定长度的滑动窗口：窗口从左滑到右，每一步记录窗口里的最大值或最小值。"
+	}
+}

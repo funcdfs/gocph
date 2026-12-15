@@ -15,8 +15,11 @@ export type HostMessage =
           testFilePath?: string;
           /** 没有题目可展示时给空状态用的最近文件列表 */
           recentFiles?: RecentFile[];
+          /** 这道题上一轮运行已有的结果：面板隐藏再显示、切到别的题再切回来时恢复 */
+          results?: Record<number, RunResult>;
       }
-    | { command: 'compiling-start' }
+    /** srcPath 让主进程知道该清掉哪道题缓存的结果 */
+    | { command: 'compiling-start'; srcPath: string }
     | { command: 'compiling-stop' }
     /** srcPath 用于 webview 过滤掉切换文件后仍在流入的旧结果 */
     | { command: 'running'; srcPath: string; id: number }
@@ -32,6 +35,7 @@ export type WebviewMessage =
     | { command: 'kill-running' }
     | { command: 'save'; problem: Problem }
     | { command: 'open-file'; filePath: string }
+    | { command: 'open-url'; url: string }
     | { command: 'copy-main-go'; srcPath: string }
     | { command: 'create-void' };
 

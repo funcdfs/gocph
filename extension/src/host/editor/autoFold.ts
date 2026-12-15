@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { logger } from '../logger';
 import { settings } from '../settings';
-import { SKELETON_START, skeletonInsertionLine } from './skeleton';
+import { languageOfId, type Language } from '../../shared/language';
+import { SKELETON_STARTS, skeletonInsertionLine } from './skeleton';
 
 /**
  * 每次折叠尝试前等待的毫秒数。折叠区域要等编辑器重新向 FoldingRangeProvider 要一遍才存在，
@@ -27,8 +28,8 @@ function isFolded(editor: vscode.TextEditor, line: number): boolean {
 }
 
 /** 目标行仍然是骨架的起始标记时才允许折叠，避免用户后续编辑导致误折叠 */
-function isStillSkeletonStart(document: vscode.TextDocument, line: number): boolean {
-    return line < document.lineCount && SKELETON_START.test(document.lineAt(line).text);
+function isStillSkeletonStart(document: vscode.TextDocument, line: number, language: Language): boolean {
+    return line < document.lineCount && SKELETON_STARTS[language].test(document.lineAt(line).text);
 }
 
 /**
@@ -39,16 +40,37 @@ function isStillSkeletonStart(document: vscode.TextDocument, line: number): bool
  *
  * 每次尝试后都确认结果：折上了就结束，之后不再碰它，用户手动展开不会被折回去；
  * 没折上说明折叠区域还没算出来，按 ATTEMPT_DELAYS 继续等。
+ *
+ * 视图刷新可能比 VERIFY_DELAY 慢：另外监听可见范围变化，只要观察到折上过一次就不再重试，
+ * 否则用户在下一次重试前手动展开，会被重新折回去。
  */
-async function foldSkeleton(uriStr: string, line: number): Promise<void> {
+async function foldSkeleton(uriStr: string, line: number, language: Language): Promise<void> {
+    let seenFolded = false;
+    const watcher = vscode.window.onDidChangeTextEditorVisibleRanges((event) => {
+        if (event.textEditor.document.uri.toString() === uriStr && isFolded(event.textEditor, line)) {
+            seenFolded = true;
+        }
+    });
+    try {
+        await tryFold(uriStr, line, language, () => seenFolded);
+    } finally {
+        watcher.dispose();
+    }
+}
+
+async function tryFold(uriStr: string, line: number, language: Language, seenFolded: () => boolean): Promise<void> {
     for (const delay of ATTEMPT_DELAYS) {
         await sleep(delay);
+        if (seenFolded()) {
+            logger.log(`[autoFold] 第 ${line} 行已折叠过，不再重试`);
+            return;
+        }
 
         const editor = activeEditorFor(uriStr);
         if (!editor) {
             continue;
         }
-        if (!isStillSkeletonStart(editor.document, line)) {
+        if (!isStillSkeletonStart(editor.document, line, language)) {
             logger.log(`[autoFold] 第 ${line} 行已不是骨架标记，放弃折叠`);
             return;
         }
@@ -73,11 +95,12 @@ async function foldSkeleton(uriStr: string, line: number): Promise<void> {
     logger.warn(`[autoFold] 第 ${line} 行多次尝试后仍未折叠，放弃`);
 }
 
-/** 插入 cp / tt / ttna 模板后自动折叠 `// #region main` 骨架，只留下 solve() */
+/** 插入 Go / C++ 模板后自动折叠骨架（Go 的 `// #region main`、C++ 的 `#pragma region github_funcdfs`），只留下 solve() */
 export function registerAutoFold(): vscode.Disposable {
     return vscode.workspace.onDidChangeTextDocument((event) => {
         const document = event.document;
-        if (document.languageId !== 'go' || document.uri.scheme !== 'file') {
+        const language = languageOfId(document.languageId);
+        if (!language || document.uri.scheme !== 'file') {
             return;
         }
 
@@ -87,7 +110,7 @@ export function registerAutoFold(): vscode.Disposable {
                 rangeLength: change.rangeLength,
                 startLine: change.range.start.line,
                 endLine: change.range.end.line,
-            });
+            }, language);
             if (line === -1) {
                 continue;
             }
@@ -95,7 +118,7 @@ export function registerAutoFold(): vscode.Disposable {
                 return;
             }
             logger.log(`[autoFold] 检测到骨架插入，目标行 ${line}`);
-            void foldSkeleton(document.uri.toString(), line);
+            void foldSkeleton(document.uri.toString(), line, language);
             return;
         }
     });

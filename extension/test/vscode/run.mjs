@@ -3,8 +3,8 @@
  * 并把 golang.go（gopls）装进去，复现 gopls 与 region 折叠 provider 共存的真实环境。
  *
  * 用法：npm run test:vscode [-- --no-gopls] [-- --download]
- *   默认优先使用本机已安装的 VS Code（/Applications/Visual Studio Code.app）与本机已装的 golang.go，
- *   不走网络；--download 则从官网下载稳定版到 .vscode-test/。
+ *   默认优先使用本机已安装的 VS Code 与本机已装的 golang.go，不走网络；--download 则从官网下载稳定版到 .vscode-test/。
+ *   本机的 VS Code 按这个顺序找：环境变量 VSCODE_EXECUTABLE_PATH、当前平台的默认安装位置。
  */
 import { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath, runTests } from '@vscode/test-electron';
 import * as esbuild from 'esbuild';
@@ -18,7 +18,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const cache = path.join(root, '.vscode-test');
 const withGopls = !process.argv.includes('--no-gopls');
 const forceDownload = process.argv.includes('--download');
-const LOCAL_APP = '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+
+/** 本机已安装的 VS Code 可执行文件；找不到返回 undefined */
+function localVSCode() {
+    const candidates = [
+        process.env.VSCODE_EXECUTABLE_PATH,
+        process.platform === 'darwin' && '/Applications/Visual Studio Code.app/Contents/MacOS/Code',
+        process.platform === 'win32' && process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code', 'Code.exe'),
+        process.platform === 'linux' && '/usr/share/code/code',
+    ].filter(Boolean);
+    return candidates.find((candidate) => existsSync(candidate));
+}
 
 if (!existsSync(path.join(root, 'dist', 'extension.js'))) {
     console.error('先执行 npm run build');
@@ -36,8 +46,8 @@ await esbuild.build({
     logLevel: 'warning',
 });
 
-const vscodeExecutablePath =
-    !forceDownload && existsSync(LOCAL_APP) ? LOCAL_APP : await downloadAndUnzipVSCode('stable');
+const installed = localVSCode();
+const vscodeExecutablePath = !forceDownload && installed ? installed : await downloadAndUnzipVSCode('stable');
 console.log(`[test:vscode] 使用 ${vscodeExecutablePath}`);
 const extensionsDir = path.join(cache, 'extensions');
 const userDataDir = path.join(cache, 'user-data');

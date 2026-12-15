@@ -13,8 +13,11 @@ import { registerCommands } from './host/commands';
 import { startCompanionServer } from './host/companion/server';
 import { ActiveFileTracker } from './host/editor/activeFile';
 import { registerAutoFold } from './host/editor/autoFold';
+import { registerAutoSave } from './host/editor/autoSave';
+import { registerCppLsp } from './host/editor/cppLsp';
 import { registerRegionFolding } from './host/editor/folding';
 import { RecentFiles } from './host/editor/recentFiles';
+import { registerTabSize } from './host/editor/tabSize';
 import { JudgeSession } from './host/judge/session';
 import { logger } from './host/logger';
 import { compileOutput } from './host/outputChannel';
@@ -25,7 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
     logger.log('activate');
 
     const panel = new JudgePanel(context.extensionUri);
-    const session = new JudgeSession(panel);
+    const session = new JudgeSession(panel, context.extensionPath, context.globalStorageUri.fsPath);
     const activeFile = new ActiveFileTracker(panel, new RecentFiles(context.globalState));
     panel.onMessage(createMessageHandler({ panel, session, activeFile }));
 
@@ -33,8 +36,11 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.window.registerWebviewViewProvider(JudgePanel.viewType, panel),
         ...registerCommands({ panel, session, activeFile }),
         ...activeFile.register(),
-        registerRegionFolding(),
+        ...registerRegionFolding(),
         registerAutoFold(),
+        registerAutoSave(),
+        registerTabSize(),
+        registerCppLsp(context.extensionPath),
         startCompanionServer({ panel, activeFile }),
         createStatusBarItem(),
         compileOutput,

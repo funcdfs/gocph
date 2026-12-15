@@ -4,8 +4,9 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { languageOf, type Language } from '../../shared/language';
 import { problemDirAt, testFileOf, type ProblemDir } from './layout';
-import { renderMainGo, renderTestGo, type ProblemSeed } from './template';
+import { renderMainSource, renderTestFile, type ProblemSeed } from './template';
 import { formatDirTimestamp } from './time';
 
 const EMPTY_CASE = { input: '', output: '' };
@@ -23,36 +24,37 @@ export function nextAvailableDir(basePath: string): string {
     return `${basePath}_${index}`;
 }
 
-/** 写入 main.go 与 main_test.go；目录不存在则创建，已有文件会被覆盖 */
+/** 按 dir.language 写入源文件与用例文件；目录不存在则创建，已有文件会被覆盖 */
 export function writeProblemFiles(dir: ProblemDir, seed: ProblemSeed, now: Date = new Date()): void {
     fs.mkdirSync(dir.dirPath, { recursive: true });
-    fs.writeFileSync(dir.srcPath, renderMainGo(seed.url, now));
-    fs.writeFileSync(dir.testPath, renderTestGo(seed, now));
+    fs.writeFileSync(dir.srcPath, renderMainSource(seed.url, now));
+    fs.writeFileSync(dir.testPath, renderTestFile(dir.language, seed, now));
 }
 
 /** void/<时间戳>/ 下的空白题目，随手写代码用 */
-export function createVoidProblem(workspaceRoot: string, now: Date = new Date()): ProblemDir {
+export function createVoidProblem(workspaceRoot: string, language: Language, now: Date = new Date()): ProblemDir {
     const stamp = formatDirTimestamp(now);
-    const dir = problemDirAt(path.join(workspaceRoot, 'void', stamp));
+    const dir = problemDirAt(path.join(workspaceRoot, 'void', stamp), language);
     fs.mkdirSync(dir.dirPath, { recursive: true });
-    fs.writeFileSync(dir.srcPath, renderMainGo(undefined, now));
+    fs.writeFileSync(dir.srcPath, renderMainSource(undefined, now));
     fs.writeFileSync(
         dir.testPath,
-        renderTestGo({ name: stamp, group: 'Void', url: 'https://github.com/funcdfs', tests: [EMPTY_CASE] }, now),
+        renderTestFile(language, { name: stamp, group: 'Void', url: 'https://github.com/funcdfs', tests: [EMPTY_CASE] }, now),
     );
     return dir;
 }
 
 /**
- * 给已有的 main.go 补一个带空用例的 main_test.go。
+ * 给已有的源文件补一个带空用例的用例文件，格式按源文件的语言。
  * 用例文件已存在时不做任何事并返回 false，避免覆盖用户自己写的测试。
  */
 export function createTestFileFor(srcPath: string, now: Date = new Date()): boolean {
     const testPath = testFileOf(srcPath);
-    if (fs.existsSync(testPath)) {
+    const language = languageOf(srcPath);
+    if (!language || fs.existsSync(testPath)) {
         return false;
     }
-    const name = path.basename(srcPath, '.go');
-    fs.writeFileSync(testPath, renderTestGo({ name, group: 'Local', url: srcPath, tests: [EMPTY_CASE] }, now));
+    const name = path.basename(srcPath, path.extname(srcPath));
+    fs.writeFileSync(testPath, renderTestFile(language, { name, group: 'Local', url: srcPath, tests: [EMPTY_CASE] }, now));
     return true;
 }

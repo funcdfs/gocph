@@ -1,0 +1,108 @@
+{
+	"fheap": {
+		"prefix": "fheap",
+		"body": [
+			"// Cmp 同 priority_queue：默认 less<T> 堆顶最大，greater<T> 堆顶最小；lambda 用 FHeap<T, decltype(cmp)> h(cmp);",
+			"template <class T, class Cmp = less<T>>",
+			"struct FHeap {",
+			"   priority_queue<T, vector<T>, Cmp> q, del;   // del：等着被删的元素",
+			"",
+			"   FHeap() {}",
+			"   FHeap(const Cmp &cmp) : q(cmp), del(cmp) {}",
+			"   void push(const T &x) { q.push(x); }",
+			"   void erase(const T &x) { del.push(x); }   // x 必须在堆里",
+			"   void clean() {",
+			"      while (!del.empty() && q.top() == del.top()) {",
+			"         q.pop();",
+			"         del.pop();",
+			"      }",
+			"",
+			"      return;",
+			"   }",
+			"   T top() {",
+			"      clean();",
+			"      return q.top();",
+			"   }",
+			"   void pop() {",
+			"      clean();",
+			"      q.pop();",
+			"",
+			"      return;",
+			"   }",
+			"   int size() { return int(q.size() - del.size()); }",
+			"   bool empty() { return size() == 0; }",
+			"};",
+			"$0"
+		],
+		"description": "什么都能装、还能删任意元素的堆：元素类型和「谁排前面」由你定，erase 是懒删除。用法：FHeap<int, greater<int>> h; h.push(x); h.erase(x) 删一个 x（必须在堆里）; h.top(); h.pop(); h.size()"
+	},
+	"maxHeap": {
+		"prefix": "maxHeap",
+		"body": [
+			"priority_queue<${2:int}> ${1:pq};$0"
+		],
+		"description": "最大堆：每次都吐出当前最大的那个。用法：pq.push(x); pq.top() 看最大值; pq.pop() 删掉它"
+	},
+	"minHeap": {
+		"prefix": "minHeap",
+		"body": [
+			"priority_queue<${2:int}, vector<${2:int}>, greater<${2:int}>> ${1:pq};$0"
+		],
+		"description": "最小堆：每次都吐出当前最小的那个。用法：pq.push(x); pq.top() 看最小值; pq.pop() 删掉它"
+	},
+	"monoStack": {
+		"prefix": "monoStack",
+		"body": [
+			"// 想找「比它大」就把 >= 改成 <=",
+			"auto monoStack = [](const vector<int64> &a) -> pair<vector<int>, vector<int>> {",
+			"   int n = int(a.size());",
+			"   vector<int> L(n, -1), R(n, n), st;",
+			"   for (int i = 0; i < n; i++) {",
+			"      while (!st.empty() && a[st.back()] >= a[i]) {",
+			"         st.pop_back();",
+			"      }",
+			"      if (!st.empty()) {",
+			"         L[i] = st.back();",
+			"      }",
+			"      st.push_back(i);",
+			"   }",
+			"   st.clear();",
+			"   for (int i = n - 1; i >= 0; i--) {",
+			"      while (!st.empty() && a[st.back()] >= a[i]) {",
+			"         st.pop_back();",
+			"      }",
+			"      if (!st.empty()) {",
+			"         R[i] = st.back();",
+			"      }",
+			"      st.push_back(i);",
+			"   }",
+			"   return {L, R};",
+			"};$0"
+		],
+		"description": "单调栈：对每个位置，找出左边和右边第一个比它小的元素的下标（没有时是 -1 和 n）。用法：auto [L, R] = monoStack(a); 求「每段区间最小值之和」这类题的好帮手"
+	},
+	"slidingWindow": {
+		"prefix": "slidingWindow",
+		"body": [
+			"auto slidingWindow = [](const vector<int64> &a, int k, auto cmp) -> vector<int64> {",
+			"   int n = int(a.size());",
+			"   vector<int64> res;",
+			"   deque<int> q;   // 存下标，队头就是当前窗口的答案",
+			"   for (int i = 0; i < n; i++) {",
+			"      while (!q.empty() && !cmp(a[i], a[q.back()])) {",
+			"         q.pop_back();",
+			"      }",
+			"      q.push_back(i);",
+			"      if (i - q.front() >= k) {",
+			"         q.pop_front();",
+			"      }",
+			"      if (i >= k - 1) {",
+			"         res.push_back(a[q.front()]);",
+			"      }",
+			"   }",
+			"   return res;",
+			"};$0"
+		],
+		"description": "固定长度的滑动窗口最值：长度为 k 的窗口从左滑到右，返回每个窗口里的最大值。用法：slidingWindow(a, k, less<>()) 求最大值，传 greater<>() 求最小值"
+	}
+}

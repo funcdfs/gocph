@@ -48,7 +48,7 @@ export async function run(): Promise<void> {
 
     const workspace = vscode.workspace.workspaceFolders![0].uri.fsPath;
     const extensionRoot = path.resolve(__dirname, '..');
-    const snippets = JSON.parse(fs.readFileSync(path.join(extensionRoot, 'snippets', 'go.json'), 'utf-8')) as Record<
+    const snippets = JSON.parse(fs.readFileSync(path.join(extensionRoot, 'snippets', 'templates.json'), 'utf-8')) as Record<
         string,
         { body: string[] }
     >;
@@ -176,6 +176,164 @@ export async function run(): Promise<void> {
         } finally {
             await config.update('自动折叠骨架', undefined, vscode.ConfigurationTarget.Global);
         }
+    });
+
+    await test('Alt+3（gocph.toggleDebug）注释 / 取消注释 dbg，一次撤销即可还原', async () => {
+        const original = '// time: x\n\n' + cpBody.replace('$0', 'n := 1\n\tdbg(n)') + '\n';
+        const editor = await openGoFile(workspace, 'void/toggle/main.go', original);
+        const doc = editor.document;
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        const commented = doc.getText();
+        assert.ok(commented.includes('\t// dbg(n)'), '调用行应被注释');
+        assert.ok(commented.includes('// func dbg(args ...any) {'), 'dbg 函数应被注释');
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.strictEqual(doc.getText(), original, '再切换一次应回到原样');
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        await vscode.commands.executeCommand('undo');
+        assert.strictEqual(doc.getText(), original, '一次撤销应还原整次切换');
+    });
+
+    await test('C++：插入 tt 模板后 #pragma region 骨架自动折叠，Alt+3 切换 dbg', async () => {
+        const cppTemplates = JSON.parse(
+            fs.readFileSync(path.join(extensionRoot, 'snippets', 'cpp', 'templates.json'), 'utf-8'),
+        ) as Record<string, { body: string[] }>;
+        const file = path.join(workspace, 'void', 'cpp', 'main.cpp');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '// time: x\n\n\n');
+        const document = await vscode.workspace.openTextDocument(file);
+        const editor = await vscode.window.showTextDocument(document, { preview: false });
+        assert.strictEqual(document.languageId, 'cpp');
+
+        editor.selection = new vscode.Selection(2, 0, 2, 0);
+        await editor.insertSnippet(new vscode.SnippetString(cppTemplates.tt.body.join('\n')));
+        const ms = await waitFor('C++ 骨架被折叠', () => isFolded(editor, 2), 15_000);
+        console.log(`    折叠用时 ${ms}ms`);
+        assert.ok(document.lineAt(2).text.startsWith('#pragma region headers_and_definitions'));
+
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.ok(document.getText().includes('   // dbg(_case);'), 'dbg(_case) 应被注释');
+        await vscode.commands.executeCommand('gocph.toggleDebug');
+        assert.ok(document.getText().includes('\n   dbg(_case);'), '再切换一次应取消注释');
+    });
+
+    await test('Alt+1 全部通过后自动注释 dbg，已注释的不会被再次打开', async () => {
+        const original = [
+            'package main',
+            '',
+            'import (',
+            '\t"fmt"',
+            '\t"os"',
+            ')',
+            '',
+            'func dbg(args ...any) {',
+            '\tfmt.Fprintln(os.Stderr, args...)',
+            '}',
+            '',
+            'func main() {',
+            '\tn := 1',
+            '\tdbg(n)',
+            '\t_ = n',
+            '\tfmt.Fprint(os.Stdout)',
+            '}',
+            '',
+        ].join('\n');
+        const editor = await openGoFile(workspace, 'void/autodbg/main.go', original);
+        const doc = editor.document;
+        // 第一次按 Alt+1 只补建空用例（输入、期望都为空），不运行
+        await vscode.commands.executeCommand('gocph.runAllTests');
+        assert.ok(fs.existsSync(path.join(workspace, 'void/autodbg/main_test.go')), '应补建用例文件');
+        assert.strictEqual(doc.getText(), original, '只补建用例时不改源码');
+
+        await vscode.commands.executeCommand('gocph.runAllTests');
+        await waitFor('dbg 被自动注释', () => doc.getText().includes('\t// dbg(n)'), 60_000);
+        assert.ok(doc.getText().includes('// func dbg(args ...any) {'), 'dbg 函数应一起注释');
+        assert.strictEqual(doc.isDirty, false, '自动注释后应已存盘');
+
+        const commented = doc.getText();
+        await vscode.commands.executeCommand('gocph.runAllTests');
+        assert.strictEqual(doc.getText(), commented, '已注释时再跑一遍不应打开');
+    });
+
+    await test('自动保存：files.autoSave 是 off 时被改成 afterDelay，手动关掉会再打开', async () => {
+        const files = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration('files');
+        await waitFor('激活后自动保存已打开', () => files().get('autoSave') === 'afterDelay', 10_000);
+        await files().update('autoSave', 'off', vscode.ConfigurationTarget.Global);
+        await waitFor('关掉后又被打开', () => files().get('autoSave') === 'afterDelay', 10_000);
+        await files().update('autoSave', 'onFocusChange', vscode.ConfigurationTarget.Global);
+        await sleep(500);
+        assert.strictEqual(files().get('autoSave'), 'onFocusChange', '其他自动保存方式不动');
+        await files().update('autoSave', undefined, vscode.ConfigurationTarget.Global);
+    });
+
+    await test('缩进宽度：题目文件（含用例文件、C++）是 3，其他文件不动', async () => {
+        const go = await openGoFile(workspace, 'void/tab/main.go', 'package main\n\nfunc main() {\n\tprintln(1)\n}\n');
+        await waitFor('main.go 的 tabSize 变成 3', () => go.options.tabSize === 3, 5_000);
+        assert.strictEqual(go.options.indentSize, 3);
+        assert.strictEqual(go.options.insertSpaces, false, 'Go 仍然用 Tab');
+
+        const goTest = await openGoFile(workspace, 'void/tab/main_test.go', 'package main\n');
+        await waitFor('main_test.go 的 tabSize 变成 3', () => goTest.options.tabSize === 3, 5_000);
+
+        const outside = await openGoFile(workspace, 'notproblem/main.go', 'package main\n\nfunc main() {\n\tprintln(1)\n}\n');
+        await sleep(500);
+        assert.notStrictEqual(outside.options.tabSize, 3, '题目目录以外的文件不动');
+
+        const cppFile = path.join(workspace, 'cf', '2000', 'A', 'main.cpp');
+        fs.mkdirSync(path.dirname(cppFile), { recursive: true });
+        fs.writeFileSync(cppFile, 'int main() {\n   return 0;\n}\n');
+        const cpp = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(cppFile), { preview: false });
+        await waitFor('main.cpp 的 tabSize 变成 3', () => cpp.options.tabSize === 3, 5_000);
+        assert.strictEqual(cpp.options.insertSpaces, true, '3 空格缩进的 C++ 仍用空格');
+    });
+
+    await test('缩进宽度：分屏、手动改动后仍是 3；改设置立即生效；设为 0 不接管', async () => {
+        const editor = await openGoFile(workspace, 'void/tab2/main.go', 'package main\n\nfunc main() {\n\tprintln(1)\n}\n');
+        await waitFor('tabSize 3', () => editor.options.tabSize === 3, 5_000);
+
+        const split = await vscode.window.showTextDocument(editor.document, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+        await waitFor('分屏后的编辑器也是 3', () => split.options.tabSize === 3, 5_000);
+        await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+
+        const again = await vscode.window.showTextDocument(editor.document, { viewColumn: vscode.ViewColumn.One, preview: false });
+        again.options = { tabSize: 8 };
+        await waitFor('手动改成 8 后被设回 3', () => again.options.tabSize === 3, 5_000);
+
+        const config = vscode.workspace.getConfiguration('gocph');
+        try {
+            await config.update('缩进宽度', 2, vscode.ConfigurationTarget.Global);
+            await waitFor('改设置为 2 立即生效', () => again.options.tabSize === 2, 5_000);
+
+            await config.update('缩进宽度', 0, vscode.ConfigurationTarget.Global);
+            const free = await openGoFile(workspace, 'void/tab3/main.go', 'package main\n');
+            await sleep(500);
+            free.options = { tabSize: 8 };
+            await sleep(500);
+            assert.strictEqual(free.options.tabSize, 8, '设为 0 时不接管');
+        } finally {
+            await config.update('缩进宽度', undefined, vscode.ConfigurationTarget.Global);
+        }
+    });
+
+    await test('缩进宽度：C++ 题目里插入 tt 模板，按 Tab 缩进是 3 个空格', async () => {
+        const cppTemplates = JSON.parse(
+            fs.readFileSync(path.join(extensionRoot, 'snippets', 'cpp', 'templates.json'), 'utf-8'),
+        ) as Record<string, { body: string[] }>;
+        const file = path.join(workspace, 'void', 'tabcpp', 'main.cpp');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '\n');
+        const editor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file), { preview: false });
+        await waitFor('tabSize 3', () => editor.options.tabSize === 3, 5_000);
+        await editor.insertSnippet(new vscode.SnippetString(cppTemplates.tt.body.join('\n')), new vscode.Position(0, 0));
+        assert.ok(editor.document.getText().includes('\n   dbg(_case);'), '模板里的缩进保持 3 空格');
+
+        await vscode.commands.executeCommand('leaveSnippet');
+        const line = editor.document.lineCount - 1;
+        editor.selection = new vscode.Selection(line, 0, line, 0);
+        await vscode.commands.executeCommand('tab');
+        assert.strictEqual(editor.document.lineAt(line).text, '   ', '按 Tab 插入 3 个空格');
     });
 
     if (failures.length > 0) {

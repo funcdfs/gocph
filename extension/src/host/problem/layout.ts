@@ -1,11 +1,13 @@
 /**
- * 工作区布局：哪些目录归插件管、题目 URL 落到哪个目录、main.go 与 main_test.go 如何配对。
+ * 工作区布局：哪些目录归插件管、题目 URL 落到哪个目录、源文件与用例文件如何配对。
+ * 源文件 main.go / main.cpp 与用例文件 main_test.go / main_test.cpp 一一对应。
  * 纯函数，不依赖 vscode。
  */
 import * as path from 'path';
+import { LANGUAGES, languageOf, type Language } from '../../shared/language';
 import type { FileStatus } from '../../shared/problem';
 
-/** 只有这些目录（任意层级）下的 Go 文件才会被识别为题目 */
+/** 只有这些目录（任意层级）下的 Go / C++ 文件才会被识别为题目 */
 export const ALLOWED_DIRECTORIES: readonly string[] = [
     'cf',
     'atcoder',
@@ -21,32 +23,34 @@ export function isInAllowedDirectory(filePath: string): boolean {
     return dirs.some((segment) => ALLOWED_DIRECTORIES.includes(segment));
 }
 
+const TEST_SUFFIX = /_test(\.(?:go|cpp))$/i;
+
 export function isTestFile(filePath: string): boolean {
-    return filePath.endsWith('_test.go');
+    return TEST_SUFFIX.test(filePath);
 }
 
-/** main.go → main_test.go */
+/** main.go → main_test.go；main.cpp → main_test.cpp */
 export function testFileOf(srcPath: string): string {
     const { dir, name, ext } = path.parse(srcPath);
     return path.join(dir, `${name}_test${ext}`);
 }
 
-/** main_test.go → main.go */
+/** main_test.go → main.go；main_test.cpp → main.cpp */
 export function sourceFileOf(testPath: string): string {
-    return testPath.replace(/_test\.go$/, '.go');
+    return testPath.replace(TEST_SUFFIX, '$1');
 }
 
 export function fileStatusOf(filePath: string | undefined): FileStatus {
     if (!filePath) {
         return 'no-file';
     }
-    if (!filePath.endsWith('.go') || !isInAllowedDirectory(filePath)) {
+    if (!languageOf(filePath) || !isInAllowedDirectory(filePath)) {
         return 'not-allowed';
     }
     return isTestFile(filePath) ? 'is-test-file' : 'valid';
 }
 
-/** 无论传入 main.go 还是 main_test.go，都解析出配对的两个路径 */
+/** 无论传入源文件还是用例文件，都解析出配对的两个路径 */
 export function problemPathsOf(filePath: string): { srcPath: string; testPath: string } {
     const srcPath = isTestFile(filePath) ? sourceFileOf(filePath) : filePath;
     return { srcPath, testPath: testFileOf(srcPath) };
@@ -58,15 +62,18 @@ export function problemPathsOf(filePath: string): { srcPath: string; testPath: s
 
 export interface ProblemDir {
     dirPath: string;
+    language: Language;
     srcPath: string;
     testPath: string;
 }
 
-export function problemDirAt(dirPath: string): ProblemDir {
+export function problemDirAt(dirPath: string, language: Language): ProblemDir {
+    const spec = LANGUAGES[language];
     return {
         dirPath,
-        srcPath: path.join(dirPath, 'main.go'),
-        testPath: path.join(dirPath, 'main_test.go'),
+        language,
+        srcPath: path.join(dirPath, spec.srcName),
+        testPath: path.join(dirPath, spec.testName),
     };
 }
 
@@ -90,9 +97,9 @@ export function cleanName(raw: string): string {
  * NowCoder:   nowcoder/{name}
  * 其他:       others/{name}
  */
-export function problemDirFor(workspaceRoot: string, url: string, problemName: string): ProblemDir {
+export function problemDirFor(workspaceRoot: string, url: string, problemName: string, language: Language): ProblemDir {
     const name = cleanName(problemName);
-    return problemDirAt(path.join(workspaceRoot, ...relativeDirFor(url, name)));
+    return problemDirAt(path.join(workspaceRoot, ...relativeDirFor(url, name)), language);
 }
 
 export function relativeDirFor(url: string, name: string): string[] {

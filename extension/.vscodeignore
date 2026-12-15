@@ -12,3 +12,4 @@ package.sh
 *.md
 !README.md
 test/
+snippets/cpp-src/

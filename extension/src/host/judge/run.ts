@@ -1,7 +1,7 @@
 /**
  * 运行编译好的二进制，喂入 stdin，收集 stdout / stderr 与耗时。只返回数据，不碰 vscode。
  */
-import { spawn, type ChildProcess } from 'child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import { unlink } from 'fs';
 import type { Run } from '../../shared/problem';
 
@@ -9,14 +9,30 @@ import type { Run } from '../../shared/problem';
 const MAX_STDOUT_LINES = 1000;
 const MAX_STDERR_CHARS = 50_000;
 
-const running = new Set<ChildProcess>();
+const running = new Set<ChildProcessWithoutNullStreams>();
 
-export function runBinary(binPath: string, input: string, timeoutMs: number): Promise<Run> {
+export interface RunOptions {
+    /** Linux 上先 ulimit -s unlimited 再运行（C++ 深递归不爆栈；Windows / Mac 的栈大小在链接时指定） */
+    unlimitedStack?: boolean;
+}
+
+function spawnProgram(binPath: string, opts: RunOptions): ChildProcessWithoutNullStreams {
+    const env = { ...process.env, DEBUG: 'true' };
+    if (opts.unlimitedStack && process.platform === 'linux') {
+        // exec 让程序替换掉 sh，进程号不变，超时 kill 照样生效；ulimit 失败（硬上限）时退而求其次用硬上限
+        return spawn('/bin/sh', ['-c', 'ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -H -s)"; exec "$0"', binPath], {
+            env,
+        });
+    }
+    return spawn(binPath, [], { env });
+}
+
+export function runBinary(binPath: string, input: string, timeoutMs: number, opts: RunOptions = {}): Promise<Run> {
     const result: Run = { stdout: '', stderr: '', code: null, signal: null, time: 0, timeOut: false };
 
     return new Promise((resolve) => {
         const begin = Date.now();
-        const child = spawn(binPath, [], { env: { ...process.env, DEBUG: 'true' } });
+        const child = spawnProgram(binPath, opts);
         running.add(child);
 
         let settled = false;

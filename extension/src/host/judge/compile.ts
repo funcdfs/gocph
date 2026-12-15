@@ -1,12 +1,15 @@
 /**
- * go build。只返回结果，不碰 vscode，也不弹任何提示。
+ * 编译：执行一条编译命令，只返回结果，不碰 vscode，也不弹任何提示。
+ * Go 和 C++ 的命令行分别由 goBuildCommand 和 cppFlags.cppBuildArgs 拼出。
  */
 import { spawn } from 'child_process';
 import * as path from 'path';
 
-export interface CompileOptions {
-    goCommand: string;
-    extraArgs: string[];
+export interface CompileCommand {
+    command: string;
+    args: string[];
+    /** 追加到 PATH 最前面的目录（编译器不在 PATH 里时） */
+    extraPath?: string;
 }
 
 export type CompileResult =
@@ -30,10 +33,20 @@ export function binaryPathFor(srcPath: string): string {
     return path.join(dir, toAsciiFilename(name) + ext);
 }
 
-export function compile(srcPath: string, opts: CompileOptions): Promise<CompileResult> {
-    // 额外参数必须放在文件名前面：go 的 flag 解析遇到第一个非 flag 参数就停止
-    const args = ['build', ...opts.extraArgs, '-o', binaryPathFor(srcPath), srcPath];
+/** go build <额外参数> -o <二进制> <源文件>；额外参数必须在文件名前面：go 的 flag 解析遇到第一个非 flag 参数就停止 */
+export function goBuildCommand(srcPath: string, goCommand: string, extraArgs: readonly string[]): CompileCommand {
+    return { command: goCommand, args: ['build', ...extraArgs, '-o', binaryPathFor(srcPath), srcPath] };
+}
 
+function envWithPath(extraPath: string | undefined): NodeJS.ProcessEnv {
+    if (!extraPath) {
+        return process.env;
+    }
+    const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+    return { ...process.env, [key]: `${extraPath}${path.delimiter}${process.env[key] ?? ''}` };
+}
+
+export function compile(cmd: CompileCommand): Promise<CompileResult> {
     return new Promise((resolve) => {
         let settled = false;
         const finish = (result: CompileResult): void => {
@@ -45,7 +58,11 @@ export function compile(srcPath: string, opts: CompileOptions): Promise<CompileR
 
         let stderr = '';
         try {
-            const child = spawn(opts.goCommand, args, { env: process.env });
+            const child = spawn(cmd.command, cmd.args, { env: envWithPath(cmd.extraPath) });
+            // g++ 的报错写在 stderr，个别工具写在 stdout，两路都收
+            child.stdout.on('data', (chunk) => {
+                stderr += chunk;
+            });
             child.stderr.on('data', (chunk) => {
                 stderr += chunk;
             });

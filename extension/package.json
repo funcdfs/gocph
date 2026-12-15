@@ -1,10 +1,10 @@
 {
     "name": "gocph",
-    "displayName": "GoCPH - Go Test Runner",
-    "description": "Go 程序测试运行器，支持输入输出对比测试",
+    "displayName": "GoCPH - Go / C++ Test Runner",
+    "description": "Go / C++ 算法竞赛测试运行器：一键跑样例、对比输出、浏览器接题",
     "license": "GPL-3.0-or-later",
     "publisher": "funcdfs",
-    "version": "3.0.0",
+    "version": "3.7.0",
     "icon": "icon.png",
     "galleryBanner": {
         "color": "#00ADD8",
@@ -13,6 +13,8 @@
     "keywords": [
         "go",
         "golang",
+        "c++",
+        "cpp",
         "competitive programming",
         "codeforces",
         "atcoder",
@@ -29,7 +31,8 @@
     ],
     "main": "dist/extension.js",
     "activationEvents": [
-        "onLanguage:go"
+        "onLanguage:go",
+        "onLanguage:cpp"
     ],
     "contributes": {
         "viewsContainers": {
@@ -50,7 +53,139 @@
         "snippets": [
             {
                 "language": "go",
-                "path": "./snippets/go.json"
+                "path": "./snippets/basic.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/disjoint-set.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/heap.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/range.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/data-structure/trie.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/dp.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/geometry.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/connectivity.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/shortest-path.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/graph/tree.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/io.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/algebra.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/combinatorics.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/math/number-theory.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/misc.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/string.json"
+            },
+            {
+                "language": "go",
+                "path": "./snippets/templates.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/templates.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/basic.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/disjoint-set.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/heap.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/range.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/data-structure/trie.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/dp.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/geometry.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/connectivity.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/shortest-path.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/graph/tree.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/io.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/algebra.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/combinatorics.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/math/number-theory.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/misc.json"
+            },
+            {
+                "language": "cpp",
+                "path": "./snippets/cpp/string.json"
             }
         ],
         "views": {
@@ -75,9 +210,9 @@
                 "icon": "$(debug-stop)"
             },
             {
-                "command": "gocph.copyCode",
-                "title": "GoCPH: 复制代码",
-                "icon": "$(copy)"
+                "command": "gocph.toggleDebug",
+                "title": "GoCPH: 注释 / 取消注释调试代码",
+                "icon": "$(debug)"
             }
         ],
         "keybindings": [
@@ -96,52 +231,175 @@
             {
                 "key": "alt+3",
                 "mac": "alt+3",
-                "command": "gocph.copyCode",
+                "command": "gocph.toggleDebug",
                 "when": "editorTextFocus"
+            },
+            {
+                "key": "tab",
+                "command": "tab",
+                "when": "editorTextFocus && !editorTabMovesFocus && !inSnippetMode && (editorLangId == 'go' || editorLangId == 'cpp') && suggestWidgetVisible"
             }
         ],
+        "configurationDefaults": {
+            "[go]": {
+                "editor.tabCompletion": "off",
+                "editor.snippetSuggestions": "top",
+                "editor.suggestSelection": "first",
+                "editor.acceptSuggestionOnEnter": "on",
+                "editor.suggest.snippetsPreventQuickSuggestions": true
+            },
+            "[cpp]": {
+                "editor.tabCompletion": "off",
+                "editor.snippetSuggestions": "top",
+                "editor.suggestSelection": "first",
+                "editor.acceptSuggestionOnEnter": "on",
+                "editor.suggest.snippetsPreventQuickSuggestions": true
+            }
+        },
         "configuration": {
             "title": "GoCPH",
             "properties": {
-                "gocph.超时时间": {
-                    "type": "number",
-                    "default": 10000,
-                    "description": "测试用例运行超时时间（毫秒）"
-                },
-                "gocph.编译成功时隐藏警告": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "编译成功时忽略并隐藏标准错误输出"
-                },
-                "gocph.忽略标准错误": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "启用后，非空标准错误不会导致测试失败"
-                },
-                "gocph.编译参数": {
+                "gocph.接题语言": {
                     "type": "string",
+                    "order": 0,
+                    "default": "Go",
+                    "enum": [
+                        "Go",
+                        "C++"
+                    ],
+                    "enumDescriptions": [
+                        "生成 main.go 和 main_test.go。",
+                        "生成 main.cpp 和 main_test.cpp。"
+                    ],
+                    "markdownDescription": "浏览器接题、新建 void 题目时生成哪种语言的文件。运行、结果面板、折叠、`Alt+3` 都按当前打开文件的后缀自动判断，和这一项无关。"
+                },
+                "gocph.Go运行方式": {
+                    "type": "string",
+                    "order": 1,
+                    "default": "标准编译",
+                    "enum": [
+                        "标准编译",
+                        "关闭优化和内联",
+                        "开启竞态检测",
+                        "去掉调试信息",
+                        "自定义"
+                    ],
+                    "enumItemLabels": [
+                        "标准编译",
+                        "关闭优化和内联",
+                        "开启竞态检测",
+                        "去掉调试信息",
+                        "自定义"
+                    ],
+                    "enumDescriptions": [
+                        "go build：正常编译。",
+                        "go build -gcflags \"all=-N -l\"：断点和变量观察更准确，运行更慢，适合配合调试器。",
+                        "go build -race：检查并发读写冲突，运行明显更慢。Windows 上需要本机有 C 编译器（MinGW）。",
+                        "go build -ldflags \"-s -w\"：生成的程序更小，运行速度不变。",
+                        "使用下面「Go编译参数」里填写的参数。"
+                    ],
+                    "markdownDescription": "编译 Go 题目时用的方式。选「自定义」时使用下面的 `Go编译参数`。"
+                },
+                "gocph.Go编译参数": {
+                    "type": "string",
+                    "order": 2,
                     "default": "",
-                    "description": "编译 Go 文件时传递的额外参数，用空格分隔"
+                    "markdownDescription": "仅在 `Go运行方式` 选「自定义」时使用：写在 `go build` 之后、文件名之前的参数，用空格分隔，例如 `-gcflags=all=-N -tags local`。"
                 },
                 "gocph.Go命令": {
                     "type": "string",
+                    "order": 3,
                     "default": "go",
-                    "description": "用于编译 .go 文件的命令"
+                    "markdownDescription": "编译 Go 用的命令。`go` 不在 PATH 里时填完整路径，例如 `C:\\Go\\bin\\go.exe`。"
+                },
+                "gocph.C++编译器": {
+                    "type": "string",
+                    "order": 4,
+                    "default": "",
+                    "markdownDescription": "编译 C++ 用的编译器。留空时自动选择：Windows / Linux 用 `g++`，Mac 用 `clang++`；Windows 上 `g++` 不在 PATH 里时，会自动去 winget 安装的 WinLibs、MSYS2 等常见位置找。"
+                },
+                "gocph.C++编译参数": {
+                    "type": "string",
+                    "order": 5,
+                    "default": "",
+                    "markdownDescription": "留空时用插件内置的当前系统默认参数；填了就完全按填的来，不和默认值合并。插件另外会自动加上 `-include gocph-dbg.h`（让 `dbg` 可用）和源文件、输出路径。\n\n内置默认值：\n\n- **Windows（g++）**：`-std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wlogical-op -Wshift-overflow=2 -Wduplicated-cond -Wcast-qual -Wcast-align -D_GLIBCXX_DEBUG -fmax-errors=1 -static -Wl,--stack=536870912`\n- **Linux（g++）**：同上，去掉 `-static -Wl,--stack=...`，运行前自动 `ulimit -s unlimited`\n- **Mac（clang++）**：`-std=c++2b -O2 -Wall -Wextra -pedantic -Wshadow -Wformat=2 -Wfloat-equal -Wconversion -Wshift-overflow -Wcast-qual -Wcast-align -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG -ferror-limit=1 -Wl,-stack_size,0x20000000`"
+                },
+                "gocph.C++预设": {
+                    "type": "string",
+                    "order": 6,
+                    "default": "标准",
+                    "enum": [
+                        "标准",
+                        "加 sanitizer"
+                    ],
+                    "enumDescriptions": [
+                        "只用上面的编译参数。",
+                        "额外加 -fsanitize=address,undefined，能抓数组越界、整数溢出等未定义行为，编译和运行都更慢。只在 Linux / Mac 生效（Windows 的 MinGW 不支持）。"
+                    ],
+                    "markdownDescription": "在编译参数之外是否加 sanitizer。"
+                },
+                "gocph.配置C++语言服务": {
+                    "type": "boolean",
+                    "order": 7,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，第一次打开 `.cpp` 文件就把插件自带的 `dbg.h` 写进已安装的 C++ 语言服务的用户设置：clangd 写 `clangd.fallbackFlags`（只对没有 `compile_commands.json` 的文件生效），微软 C/C++ 扩展写 `C_Cpp.default.forcedInclude` 等。这样代码里不写 `#include` 也不会把 `dbg` 标红。只改插件自己的条目，插件升级后自动换成新路径；关掉时把这些条目清掉。"
+                },
+                "gocph.超时时间": {
+                    "type": "number",
+                    "order": 10,
+                    "default": 10000,
+                    "minimum": 1,
+                    "markdownDescription": "每个用例最多运行多少毫秒，超过就停止并判为超时。"
+                },
+                "gocph.忽略标准错误": {
+                    "type": "boolean",
+                    "order": 11,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，程序往标准错误输出写东西（例如 `dbg` 的调试信息）不影响判定。关掉后，标准错误不为空就判这个用例失败。无论开关，标准错误都显示在面板里每个用例的「标准错误」区域。"
+                },
+                "gocph.编译成功时隐藏警告": {
+                    "type": "boolean",
+                    "order": 12,
+                    "default": true,
+                    "markdownDescription": "编译成功时不弹出编译器的警告信息。关掉后，有警告就在「输出」面板里显示。"
+                },
+                "gocph.全部通过后注释dbg": {
+                    "type": "boolean",
+                    "order": 13,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，「全部运行」的用例都通过后，自动把源文件里的 `dbg(...)` 调用（Go 连同 `dbg` 函数本身）注释掉，等同于按一次 `Alt+3`，但只注释不取消。面板里这次运行的调试输出照常保留。再按 `Alt+3` 可恢复。单独运行某个用例不会触发。"
+                },
+                "gocph.开启自动保存": {
+                    "type": "boolean",
+                    "order": 14,
+                    "default": true,
+                    "markdownDescription": "打开（默认）时，只要 VS Code 的 `#files.autoSave#` 是 `off`（包括你手动关掉、工作区里写了 `off`），插件就把它改成 `afterDelay`，改完代码不用再按 `Ctrl+S`。已经是其他自动保存方式的不动。想自己管自动保存，先关掉这一项；关掉不会把自动保存再关上。"
+                },
+                "gocph.缩进宽度": {
+                    "type": "integer",
+                    "order": 15,
+                    "default": 3,
+                    "minimum": 0,
+                    "maximum": 16,
+                    "markdownDescription": "题目文件（`cf` / `atcoder` / `void` 等目录下的 `.go` / `.cpp`，和结果面板识别题目的规则相同）的 Tab 显示宽度和缩进宽度，默认 3。只作用于这些文件，其他文件不受影响；不改 Tab / 空格的选择。设为 `0` 表示不接管，按 VS Code 自己的设置来。"
                 },
                 "gocph.自动显示结果面板": {
                     "type": "boolean",
+                    "order": 20,
                     "default": true,
-                    "description": "打开关联测试的文件时自动显示结果面板"
-                },
-                "gocph.Companion端口": {
-                    "type": "number",
-                    "default": 27121,
-                    "description": "Competitive Companion 监听端口（默认 27121，与 CPH 兼容）"
+                    "markdownDescription": "打开题目文件时，自动切到 GoCPH 结果面板。"
                 },
                 "gocph.自动折叠骨架": {
                     "type": "boolean",
+                    "order": 21,
                     "default": true,
-                    "description": "插入 cp / tt / ttna 模板后，自动折叠 // #region main 骨架代码"
+                    "markdownDescription": "插入 `cp` / `cpf` / `tt` / `ttf` / `ttna` 模板后，自动折叠 `// #region main` 骨架，只留下 `solve()`。"
+                },
+                "gocph.Companion端口": {
+                    "type": "number",
+                    "order": 30,
+                    "default": 27121,
+                    "markdownDescription": "浏览器插件 [Competitive Companion](https://github.com/jmerle/competitive-companion) 推送题目的端口。默认 27121，和 CPH 插件相同；两个插件同时装时改成别的端口，并在 Competitive Companion 里同步修改。"
                 }
             }
         }
@@ -154,6 +412,7 @@
         "lint": "eslint src",
         "test": "vitest run",
         "check": "npm run typecheck && npm run lint && npm run test",
+        "gen:cpp": "node --no-warnings src/snippets/cppSnippets.ts",
         "package": "./package.sh",
         "clean": "rm -rf dist",
         "test:vscode": "node test/vscode/run.mjs"

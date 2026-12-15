@@ -1,9 +1,14 @@
 /**
- * main.go 与 main_test.go 的唯一模板来源。
+ * 源文件与用例文件的唯一模板来源（Go 的 main_test.go 在这里，C++ 的 main_test.cpp 在 cppTestFile.ts）。
  * Companion 接题、void 空白题、Alt+1 补建用例文件、面板保存用例，都经过这里。
  */
+import type { Language } from '../../shared/language';
 import type { TestCase } from '../../shared/problem';
+import { renderTestCpp } from './cppTestFile';
+import { renderWhiteboard, withTrailingNewline } from './testFileShared';
 import { formatLocalTime } from './time';
+
+export { renderWhiteboard };
 
 export const TESTUTIL_IMPORT = 'github.com/funcdfs/gocph/tool/testutil';
 
@@ -16,13 +21,11 @@ export interface ProblemSeed {
     tests: CaseSeed[];
 }
 
-/** 头部两行注释；url 为空时只写时间行 */
-export function renderMainGo(url: string | undefined, now: Date = new Date()): string {
+/** 源文件头部两行注释，Go 与 C++ 通用；url 为空时只写时间行 */
+export function renderMainSource(url: string | undefined, now: Date = new Date()): string {
     const link = url ? `// link: ${url}\n` : '';
     return `${link}// time: ${formatLocalTime(now)} https://github.com/funcdfs\n\n\n`;
 }
-
-const withTrailingNewline = (s: string): string => (s.endsWith('\n') ? s : `${s}\n`);
 
 /** Run(t, []Case{ 与 }, main) 之间的用例列表，缩进与 gofmt 一致 */
 export function renderCases(tests: readonly CaseSeed[]): string {
@@ -33,12 +36,6 @@ export function renderCases(tests: readonly CaseSeed[]): string {
                 `\t\tC(\`\n${withTrailingNewline(t.input)}\`, \`\n${withTrailingNewline(t.output)}\`),\n`,
         )
         .join('');
-}
-
-/** 文件末尾的白板块注释；内容为空时保留一个空块，方便之后直接写 */
-export function renderWhiteboard(text: string): string {
-    const body = text.trim();
-    return body ? `/*\n\n${body}\n\n*/\n` : '/*\n\n*/\n';
 }
 
 /** 头部注释格式为 "Contest: {group} - {name}"，解析时按最后一个 " - " 拆分 */
@@ -61,4 +58,9 @@ ${renderCases(seed.tests)}\t}, main)
 }
 
 ${renderWhiteboard('')}`;
+}
+
+/** 按语言生成用例文件 */
+export function renderTestFile(language: Language, seed: ProblemSeed, now: Date = new Date()): string {
+    return language === 'cpp' ? renderTestCpp(seed, now) : renderTestGo(seed, now);
 }

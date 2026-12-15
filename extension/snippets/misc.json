@@ -1,0 +1,92 @@
+{
+	"nim": {
+		"prefix": "nim",
+		"body": [
+			"nim := func(piles []int) bool {",
+			"\tx := 0",
+			"\tfor _, p := range piles {",
+			"\t\tx ^= p",
+			"\t}",
+			"\treturn x != 0 // 全部异或起来不是 0，先手就赢定了",
+			"}"
+		],
+		"description": "Nim 游戏：有几堆石子，两人轮流从任意一堆里拿走任意多颗，拿到最后一颗的人赢。返回先手是不是必胜。"
+	},
+	"grundy": {
+		"prefix": "grundy",
+		"body": [
+			"grundy := func(n int, next func(x int) []int) []int {",
+			"\tsg := make([]int, n+1)",
+			"\tfor x := 1; x <= n; x++ {",
+			"\t\tseen := map[int]bool{} // SG 值的定义：不等于任何一个后继状态的 SG 值的最小非负整数",
+			"\t\tfor _, y := range next(x) {",
+			"\t\t\tseen[sg[y]] = true",
+			"\t\t}",
+			"\t\tfor seen[sg[x]] {",
+			"\t\t\tsg[x]++",
+			"\t\t}",
+			"\t}",
+			"\treturn sg",
+			"}"
+		],
+		"description": "SG 函数：grundy(n, next) 算出 0 到 n 每个状态的 SG 值，next(x) 列出从状态 x 走一步能到哪里。SG 值是 0 的状态，轮到谁谁就输。"
+	},
+	"ask": {
+		"prefix": "ask",
+		"body": [
+			"ask := func(args ...any) int {",
+			"\tfor i, v := range args {",
+			"\t\tif i > 0 {",
+			"\t\t\tprint(\" \")",
+			"\t\t}",
+			"\t\tprint(v)",
+			"\t}",
+			"\tpln(\"\")",
+			"\t_out.Flush() // 交互题必须立刻发出去，评测机才会回应",
+			"\treturn input[int]()",
+			"}"
+		],
+		"description": "交互题专用：ask(1, 2, 3) 把这几个数用空格隔开输出，立刻刷新（不等程序结束），再读回评测机回答的一个整数。"
+	},
+	"randArr": {
+		"prefix": "randArr",
+		"body": [
+			"randArr := func(n, maxV int) []int {",
+			"\ta := make([]int, n)",
+			"\tfor i := range a {",
+			"\t\ta[i] = rand.Intn(maxV) + 1",
+			"\t}",
+			"\treturn a",
+			"}"
+		],
+		"description": "生成一个长度为 n 的随机数组，每个数在 1 到 maxV 之间。拿来造数据，和暴力解法对拍很好用。别忘了 import \"math/rand\"。"
+	},
+	"shuffle": {
+		"prefix": "shuffle",
+		"body": [
+			"shuffle := func(a []int) {",
+			"\trand.Shuffle(len(a), func(i, j int) { a[i], a[j] = a[j], a[i] })",
+			"}"
+		],
+		"description": "把数组随机打乱。担心有人专门造数据卡你的时候，打乱一下往往就没事了。别忘了 import \"math/rand\"。"
+	},
+	"authorComment": {
+		"prefix": "author",
+		"body": [
+			"/**",
+			" * author: https://github.com/funcdfs",
+			" * created: $CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE $CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND",
+			"**/"
+		],
+		"description": "在文件开头签个名、记个时间，方便以后回来考古。"
+	},
+	"int128": {
+		"prefix": "int128",
+		"body": [
+			"// import \"math/big\"",
+			"// Go 原生不支持 int128，竞赛中通常使用 math/big 库：",
+			"// n := new(big.Int).SetString(\"${1:123456789012345678901234567890}\", 10)"
+		],
+		"description": "一段注释，提醒你 Go 没有 int128，大数要去请 math/big 出山。"
+	}
+}

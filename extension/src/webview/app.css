@@ -286,18 +286,42 @@ a:hover {
     gap: 6px;
 }
 
-/* 题目名：等宽、弱化、可截断 */
-.problem-name {
+/* 题目名链接：占满剩余宽度、可截断；默认弱化，悬停才亮起，表示可以点 */
+.problem-link {
     flex: 1;
     min-width: 0;
     margin: 0 4px;
+    padding: 2px 4px;
+    border: none;
+    border-radius: var(--g-r-sm);
+    background: transparent;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-align: left;
     font-family: var(--g-mono);
     font-size: var(--g-fs-label);
-    color: var(--g-fg-3);
+    color: var(--g-fg-2);
     letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background var(--g-ease), color var(--g-ease);
+}
+
+.problem-link:hover {
+    background: var(--g-tint-accent);
+    color: var(--g-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.problem-link:focus-visible {
+    outline: 1px solid var(--g-accent);
+    outline-offset: -1px;
+}
+
+/* 没有题目名链接时，撑开剩余宽度，让右侧按钮留在原位 */
+.topbar-row > .spacer {
+    flex: 1;
 }
 
 .topbar .btn.run {
@@ -374,30 +398,6 @@ a:hover {
 
 .case:hover {
     border-color: var(--g-line-strong);
-}
-
-/* 左侧状态导轨：折叠时也能一眼看出结果 */
-.case::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: transparent;
-    transition: background var(--g-ease);
-}
-
-.case.passed::before {
-    background: var(--g-pass);
-}
-
-.case.failed::before {
-    background: var(--g-fail);
-}
-
-.case.running::before {
-    background: var(--g-warn);
 }
 
 .case-header {
@@ -478,21 +478,6 @@ a:hover {
     color: var(--g-warn);
 }
 
-.status.running .dot {
-    animation: pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.25;
-    }
-}
 
 .time-label {
     flex-shrink: 0;
@@ -500,6 +485,24 @@ a:hover {
     font-size: 10px;
     color: var(--g-fg-4);
     font-variant-numeric: tabular-nums;
+}
+
+/* 输入没读完：标题上一个小标记，展开后一行完整提醒 */
+.unread-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--g-warn);
+}
+
+.unread-hint {
+    margin: 6px 0;
+    padding: 4px 8px;
+    border-radius: var(--g-r);
+    background: var(--g-tint-warn);
+    color: var(--g-warn);
+    font-size: var(--g-fs);
+    white-space: pre-wrap;
+    word-break: break-all;
 }
 
 .case-actions {
@@ -756,6 +759,33 @@ a:hover {
 }
 
 /* --------------------------------------------------------------------------
+   标准错误的 ANSI 颜色：直接用 VS Code 终端的主题色，深色 / 浅色主题自动跟随
+   -------------------------------------------------------------------------- */
+
+.ansi-box .diff-line .content {
+    color: var(--g-fg-2);
+}
+
+.ansi-fg-0 { color: var(--vscode-terminal-ansiBlack); }
+.ansi-fg-1 { color: var(--vscode-terminal-ansiRed); }
+.ansi-fg-2 { color: var(--vscode-terminal-ansiGreen); }
+.ansi-fg-3 { color: var(--vscode-terminal-ansiYellow); }
+.ansi-fg-4 { color: var(--vscode-terminal-ansiBlue); }
+.ansi-fg-5 { color: var(--vscode-terminal-ansiMagenta); }
+.ansi-fg-6 { color: var(--vscode-terminal-ansiCyan); }
+.ansi-fg-7 { color: var(--vscode-terminal-ansiWhite); }
+.ansi-fg-8 { color: var(--vscode-terminal-ansiBrightBlack); }
+.ansi-fg-9 { color: var(--vscode-terminal-ansiBrightRed); }
+.ansi-fg-10 { color: var(--vscode-terminal-ansiBrightGreen); }
+.ansi-fg-11 { color: var(--vscode-terminal-ansiBrightYellow); }
+.ansi-fg-12 { color: var(--vscode-terminal-ansiBrightBlue); }
+.ansi-fg-13 { color: var(--vscode-terminal-ansiBrightMagenta); }
+.ansi-fg-14 { color: var(--vscode-terminal-ansiBrightCyan); }
+.ansi-fg-15 { color: var(--vscode-terminal-ansiBrightWhite); }
+.ansi-bold { font-weight: 600; }
+.ansi-dim { opacity: 0.7; }
+
+/* --------------------------------------------------------------------------
    加载指示
    -------------------------------------------------------------------------- */
 
@@ -844,7 +874,6 @@ svg.spin {
     margin: 0 10px 10px;
     padding: 9px 11px;
     border: 1px solid var(--g-line);
-    border-left: 2px solid var(--g-warn);
     border-radius: var(--g-r);
     background: var(--g-tint-warn);
 }

@@ -1,0 +1,40 @@
+{
+	"trie": {
+		"prefix": "trie",
+		"body": [
+			"type trieNode struct {",
+			"\tnext [26]*trieNode",
+			"\tend  int // 有多少个单词在这个节点结束",
+			"}",
+			"type trie struct{ root *trieNode }",
+			"",
+			"func newTrie() *trie { return &trie{&trieNode{}} }",
+			"",
+			"func (t *trie) insert(s string) {",
+			"\to := t.root",
+			"\tfor i := 0; i < len(s); i++ {",
+			"\t\tc := s[i] - 'a'",
+			"\t\tif o.next[c] == nil {",
+			"\t\t\to.next[c] = &trieNode{}",
+			"\t\t}",
+			"\t\to = o.next[c]",
+			"\t}",
+			"\to.end++",
+			"}",
+			"",
+			"func (t *trie) find(s string) *trieNode {",
+			"\to := t.root",
+			"\tfor i := 0; i < len(s) && o != nil; i++ {",
+			"\t\to = o.next[s[i]-'a']",
+			"\t}",
+			"\treturn o",
+			"}",
+			"",
+			"func (t *trie) has(s string) bool {",
+			"\to := t.find(s)",
+			"\treturn o != nil && o.end > 0",
+			"}"
+		],
+		"description": "字典树：把一堆单词按字母一棵一棵挂起来，查询前缀和完整单词都很快。"
+	}
+}

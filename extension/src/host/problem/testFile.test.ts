@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMainGo, renderTestGo } from './template';
+import { renderMainSource, renderTestGo } from './template';
 import { isGocphTestFile, parseTestFile, updateTestFile } from './testFile';
 
 const NOW = new Date(2026, 0, 20, 22, 50, 47);
@@ -43,10 +43,10 @@ describe('模板与解析互为逆操作', () => {
     });
 
     it('main.go 头部：有 url 写两行，没有只写时间', () => {
-        expect(renderMainGo('https://x', NOW)).toBe(
+        expect(renderMainSource('https://x', NOW)).toBe(
             '// link: https://x\n// time: 2026-01-20 22:50:47 https://github.com/funcdfs\n\n\n',
         );
-        expect(renderMainGo(undefined, NOW)).toBe('// time: 2026-01-20 22:50:47 https://github.com/funcdfs\n\n\n');
+        expect(renderMainSource(undefined, NOW)).toBe('// time: 2026-01-20 22:50:47 https://github.com/funcdfs\n\n\n');
     });
 });
 

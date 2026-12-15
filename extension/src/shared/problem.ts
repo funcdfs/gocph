@@ -33,6 +33,16 @@ export interface Run {
 export interface RunResult extends Run {
     id: number;
     pass: boolean;
+    /** 输入没读完时的提醒；不影响判定 */
+    unread?: string;
+}
+
+/**
+ * 是否是可以用浏览器打开的题目链接。
+ * Alt+1 补建的用例文件把 main.go 的本地路径写进 url，那种不算。
+ */
+export function isHttpUrl(url: string): boolean {
+    return /^https?:\/\//i.test(url.trim());
 }
 
 /**

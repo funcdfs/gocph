@@ -1,4 +1,4 @@
-# CI：构建全仓并运行基架（tool/）测试。
+# CI：构建全仓并运行基架测试（tool/ 的测试框架，以及 extension/test/ 对片段文件的语法与编译检查）。
 # 各题目的测试在本地开发时运行；未完成的草稿会使全量测试永远红，故不纳入 CI。
 name: CI
 
@@ -18,6 +18,40 @@ jobs:
       - name: Build
         run: go build ./...
       - name: Vet infrastructure
-        run: go vet ./tool/...
+        run: go vet ./tool/... ./extension/test/...
       - name: Test infrastructure
-        run: go test -race ./tool/...
+        run: go test -race ./tool/... ./extension/test/...
+
+  # 插件：类型检查、lint、单元测试（含 Go / C++ 模板、片段和预编译头的真实编译：Ubuntu 用 g++，Mac 用 clang++，Windows 用 MSYS2 的 g++）
+  extension:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      # Windows 自带的 MinGW 太旧（不支持 C++23），装 MSYS2 UCRT64 的最新 g++
+      - if: runner.os == 'Windows'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+      - run: ${{ runner.os == 'macOS' && 'clang++' || 'g++' }} --version
+      - run: npm ci
+      - run: npm run check
