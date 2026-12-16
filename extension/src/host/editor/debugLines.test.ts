@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { commentDebugLines, findDbgBlock, toggleDebugLines } from './debugLines';
+import { commentDebugLines, commentDebugText, findDbgBlock, toggleDebugLines } from './debugLines';
 
 const GO = [
     'var _readCnt int',
@@ -171,4 +171,31 @@ describe('Go 模板', () => {
             }
         }, 60_000);
     }
+});
+
+describe('commentDebugText - 复制给评测机的文本', () => {
+    it('未注释的 dbg / eprint / eprintln 行复制时都注释掉，其他代码不动', () => {
+        const text = ['int main() {', '   dbg(n);', '   eprintln("{}", x);', '   cout << 1 << endl;', '}'].join('\n');
+        expect(commentDebugText(text, 'cpp')).toBe(
+            ['int main() {', '   // dbg(n);', '   // eprintln("{}", x);', '   cout << 1 << endl;', '}'].join('\n'),
+        );
+    });
+
+    it('已经注释过的调试行不会重复加注释', () => {
+        const text = ['   // dbg(n);', '   dbg(x);'].join('\n');
+        expect(commentDebugText(text, 'cpp')).toBe(['   // dbg(n);', '   // dbg(x);'].join('\n'));
+    });
+
+    it('保留原文的 CRLF 换行', () => {
+        const text = 'int main() {\r\n   dbg(n);\r\n}';
+        expect(commentDebugText(text, 'cpp')).toBe('int main() {\r\n   // dbg(n);\r\n}');
+    });
+
+    it('Go 的 dbg 函数也一起注释', () => {
+        const text = ['func dbg(args ...any) {', '\t_ = args', '}', '', 'func solve() {', '\tdbg(1)', '}'].join('\n');
+        const copied = commentDebugText(text, 'go');
+        expect(copied).toContain('// func dbg(args ...any) {');
+        expect(copied).toContain('\t// dbg(1)');
+        expect(copied).not.toContain('\nfunc dbg(');
+    });
 });

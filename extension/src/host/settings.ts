@@ -8,6 +8,7 @@ type SettingKey =
     | 'C++编译参数'
     | 'C++预设'
     | '配置C++语言服务'
+    | 'C++格式化命令'
     | 'Go运行方式'
     | 'Go编译参数'
     | 'Go命令'
@@ -57,6 +58,8 @@ export const settings = {
     cppSanitize: (): boolean => read<string>('C++预设', '标准') === '加 sanitizer',
     /** 把 dbg.h 告诉 clangd / C/C++ 扩展，免得 dbg 被标红 */
     configureCppLsp: (): boolean => read('配置C++语言服务', true),
+    /** 空字符串表示自动查找 clang-format */
+    clangFormatCommand: (): string => read('C++格式化命令', ''),
     /** 全部运行且都通过后，自动把 dbg 调用注释掉 */
     commentDbgWhenAllPass: (): boolean => read('全部通过后注释dbg', true),
     /** 把 VS Code 的 files.autoSave 保持在打开状态 */

@@ -4,8 +4,10 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { WebviewMessage } from '../../shared/protocol';
+import { languageOf } from '../../shared/language';
 import { isHttpUrl } from '../../shared/problem';
 import type { ActiveFileTracker } from '../editor/activeFile';
+import { commentDebugText } from '../editor/debugLines';
 import type { JudgeSession } from '../judge/session';
 import { logger } from '../logger';
 import { createVoidProblem } from '../problem/create';
@@ -54,10 +56,14 @@ export function createMessageHandler({ panel, session, activeFile }: HandlerDeps
                 }
                 return;
 
-            case 'copy-main-go':
-                await vscode.env.clipboard.writeText(await readDocumentText(message.srcPath));
-                panel.notify('代码已复制到剪贴板', 'success');
+            case 'copy-main-go': {
+                // 复制的是给评测机的代码：无论源文件里 dbg 是否被注释，复制出来都注释掉（不改源文件）
+                const text = await readDocumentText(message.srcPath);
+                const language = languageOf(message.srcPath);
+                await vscode.env.clipboard.writeText(language ? commentDebugText(text, language) : text);
+                panel.notify('代码已复制到剪贴板（调试代码已注释）', 'success');
                 return;
+            }
 
             case 'create-void': {
                 const root = workspaceRoot();

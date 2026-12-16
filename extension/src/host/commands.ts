@@ -58,7 +58,7 @@ async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promi
     }
     const filePath = editor.document.fileName;
     if (fileStatusOf(filePath) === 'not-allowed') {
-        await panel.focus();
+        panel.focus();
         panel.notify('只支持题目目录（cf / atcoder / void …）下的 .go / .cpp 文件', 'error');
         return;
     }
@@ -68,16 +68,16 @@ async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promi
     if (!problem) {
         if (createTestFileFor(srcPath)) {
             logger.log('补建用例文件', testPath);
-            await panel.focus();
+            panel.focus();
             activeFile.refresh();
         } else {
-            await panel.focus();
+            panel.focus();
             panel.notify(`${path.basename(testPath)} 不是 GoCPH 生成的格式，无法读取用例`, 'error');
         }
         return;
     }
 
-    await panel.focus();
+    panel.focus();
     panel.post({ command: 'new-problem', problem, fileStatus: 'valid', mainFilePath: srcPath, testFilePath: testPath });
     await session.runAll(problem);
 }

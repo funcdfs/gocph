@@ -8,6 +8,7 @@
 
 - **样例测试**：读取 `main_test.go` / `main_test.cpp` 中的用例，编译并逐个运行 `main.go` / `main.cpp`，实时展示 AC / WA / TLE / 编译错误与运行耗时。
 - **C++ 支持**：g++（Mac 上 clang++）编译，默认参数以 tourist 的为基础；插件自带 `gocph-dbg.h`，本地编译时自动可用，模板里不用 `#ifdef LOCAL`。clangd / 微软 C/C++ 扩展也会自动配好（写用户设置里的 `clangd.fallbackFlags` / `C_Cpp.default.forcedInclude`，可在「配置C++语言服务」关掉），`dbg` 不会被标红。Windows 上找不到 `g++` 时自动去 winget / MSYS2 的安装位置找。设置「接题语言」决定接题时生成哪种语言。 第一次编译会把 `<bits/stdc++.h>` + `dbg.h` 预编译成头文件缓存（换编译器或改参数后自动重建），之后单次编译快一倍多；Mac 的 clang++ 没有 `<bits/stdc++.h>`，插件自带一份。
+- **C++ 格式化**：插件接管 C++ 的「格式化文档」（`Ctrl+Shift+F` / `Shift+Alt+F`），统一使用插件内置的 clang-format 配置（来自 funcdfs/Algorithm 的 `.clang-format`），开箱即用；clang-format 可执行文件自动找（PATH、winget 的 WinLibs / LLVM、MSYS2、C/C++ 扩展自带的），找不到时提示安装。
 - **自动保存**：插件会把 VS Code 的 `files.autoSave` 保持打开（是 `off` 就改成 `afterDelay`，其他方式不动），改完代码不用按 `Ctrl+S`；`Alt+3` 和全部通过后的自动注释改完立即存盘。不想要可在设置「开启自动保存」关掉。
 - **结果面板**：侧边栏 Webview 展示每个用例的输入、期望输出、实际输出与 stderr，可就地编辑用例后重跑。stderr 按颜色码上色，颜色跟随 VS Code 主题；输入没读完时会提醒还剩哪些数据。
 - **调试输出**：模板自带 `dbg(a, b[i], f(x))`，打印行号、参数原文和值（结构体带字段名、map 按 key 排序）。`Alt+3` 把所有 `dbg` 调用行和 `dbg` 函数本身一起注释 / 取消注释。「全部运行」的用例都通过后会自动注释一次（只注释不取消，可在设置「全部通过后注释dbg」关掉），这一轮的调试输出仍留在面板里；面板切走再切回、在题目之间来回切，上一轮结果都还在。
@@ -36,6 +37,7 @@
 | `Alt+1` | GoCPH: 运行所有测试 |
 | `Alt+2` | GoCPH: 停止运行测试 |
 | `Alt+3` | GoCPH: 注释 / 取消注释调试代码 |
+| `Ctrl+Shift+F`（C++ 文件里） | 格式化文档（走插件内置的 clang-format 配置） |
 
 ## 主要代码片段
 
@@ -108,6 +110,7 @@ snippets/
 | `gocph.Go编译参数` | `""` | 仅「自定义」时使用，写在 `go build` 之后的参数 |
 | `gocph.Go命令` | `go` | 编译 Go 用的命令 |
 | `gocph.超时时间` | `10000` | 单个用例运行超时（毫秒） |
+| `gocph.C++格式化命令` | `""` | 留空自动查找 clang-format；填了就按填的命令格式化 C++（统一用内置的 clang-format 配置） |
 | `gocph.忽略标准错误` | `true` | 打开时 stderr（如 `dbg` 输出）不影响判定；关掉后 stderr 非空判失败 |
 | `gocph.编译成功时隐藏警告` | `true` | 编译成功时不弹出编译器警告 |
 | `gocph.自动显示结果面板` | `true` | 打开题目文件时自动切到结果面板 |

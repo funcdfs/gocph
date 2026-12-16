@@ -109,7 +109,7 @@ export function Judge(props: Props) {
                         <span className="spacer"></span>
                     )}
                     {compiling && <span className="spinner"></span>}
-                    <button className="btn" onClick={onCopySource} title="复制 main.go 的全部代码">
+                    <button className="btn" onClick={onCopySource} title="复制全部代码（调试代码已注释）">
                         <i className="codicon codicon-copy"></i> 复制
                     </button>
                     <button className="icon-btn" onClick={onCreateVoid} title="新建 void 文件">

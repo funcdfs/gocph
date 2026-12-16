@@ -1,20 +1,3 @@
-<<<<<<< HEAD
-![alt text](image.png)
-
-
-
-记录一下需要后续跟进的东西。
-
-
-编译错误不要占据鼠标指针。 根据那个 CPH 来改。 例如编译错误之后。 ctrl J。 可以把编译错误的那个面板收起来。 
-然后用户本身还在编辑器中， 而不是直接中断掉我的鼠标指针到那个编译错误的面板上。 
-
-C++ format 的 style ， 默认都用我的 clang format 的那一串配置文件。 直接覆盖掉默认的 ctrl shift + F。 
-
-还有 pln 不太好用。 pln 回车，应该直接出现一个 println("{}", $0); 这种东西。 
-
-优化我的语法片段。 
-=======
 # gocph
 
 ![GoCPH 结果面板](image.png)
@@ -60,6 +43,7 @@ C++ format 的 style ， 默认都用我的 clang format 的那一串配置文�
 3. 在 `main.cpp` 里输入 `cp`（单组）、`tt`（多组）或 `ttna`（多组并先读入 n 和数组 a）。
 4. `dbg(a, b[i], g)` 打印行号、表达式和值，支持各种容器、`pair`、`tuple`、`__int128` 等，二维数组一行一行显示；`eprintln("{}", x)` 按 `std::format` 写法打印。这些都由插件在本地编译时自动提供，代码里不用写 `#include` 或 `#ifdef LOCAL`。提交前按 `Alt+3` 把它们注释掉。
 5. 读不到值时（输入读完了、或者类型对不上），程序会先输出已有内容，再提示「读取失败」并停下。
+6. 在 `.cpp` 文件里按 `Ctrl+Shift+F`（或 VS Code 的「格式化文档」）会用插件内置的 clang-format 配置格式化整个文件；clang-format 会自动找（PATH、winget 的 WinLibs / LLVM、MSYS2、C/C++ 扩展自带的）。
 
 默认编译参数以 tourist 的参数为基础（`-std=c++2b -O2`、全套警告、`-D_GLIBCXX_DEBUG` 检查越界），Windows 额外设置 512MB 栈，Linux 运行前 `ulimit -s unlimited`。想改的话在设置「C++编译参数」里填。`main_test.cpp` 本身是合法的 C++，用例写成一对对原始字符串，可以在面板里改，也可以直接手动改。 第一次编译 C++ 时插件会把 `<bits/stdc++.h>` 和 `dbg.h` 预编译一次（几秒），之后每次编译快一倍多；Mac 的 clang++ 没有 `<bits/stdc++.h>`，插件自带一份，模板直接能用。 旧代码里的 `#ifdef LOCAL` / `#include <algo/dbg.h>` 也照常能用：插件编译时会加 `-DLOCAL`，并自带一个 `algo/dbg.h` 转到插件的 dbg；提交到评测机时没有 `LOCAL`，走你模板里的空定义。
 
@@ -127,4 +111,3 @@ npm run test:vscode # 在真实的 VS Code 里跑集成测试
 ## 许可证
 
 [GPL-3.0-or-later](extension/LICENSE)
->>>>>>> fcfaa1ff93043470ef8f828e8c61a52f094c2bc8

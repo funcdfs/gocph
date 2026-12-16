@@ -336,6 +336,56 @@ export async function run(): Promise<void> {
         assert.strictEqual(editor.document.lineAt(line).text, '   ', '按 Tab 插入 3 个空格');
     });
 
+    await test('插入 cp 模板后（仍在 snippet 会话里）输入 pln 能弹出片段并回车展开成 println', async () => {
+        const cppTemplates = JSON.parse(
+            fs.readFileSync(path.join(extensionRoot, 'snippets', 'cpp', 'templates.json'), 'utf-8'),
+        ) as Record<string, { body: string[] }>;
+        const file = path.join(workspace, 'void', 'snippetmode', 'main.cpp');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '// time: x\n\n\n');
+        const document = await vscode.workspace.openTextDocument(file);
+        const editor = await vscode.window.showTextDocument(document, { preview: false });
+        editor.selection = new vscode.Selection(2, 0, 2, 0);
+        await editor.insertSnippet(new vscode.SnippetString(cppTemplates.cp.body.join('\n')));
+        await sleep(500);
+        await vscode.commands.executeCommand('type', { text: 'pln' });
+        await sleep(1200);
+        await vscode.commands.executeCommand('acceptSelectedSuggestion');
+        await sleep(300);
+        const text = document.getText();
+        assert.ok(text.includes('println("{}", ans);'), '应展开成 println("{}", ans);');
+    });
+
+    /** 编译失败后仍能直接在编辑器里打字：type 命令只会送到真正有焦点的控件 */
+    const compileFailureKeepsEditorFocus = async (rel: string): Promise<void> => {
+        const file = path.join(workspace, rel, 'main.cpp');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '// time: x\n\nsyntax error here;\n');
+        const document = await vscode.workspace.openTextDocument(file);
+        const editor = await vscode.window.showTextDocument(document, { preview: false });
+        editor.selection = new vscode.Selection(0, 0, 0, 0);
+        await vscode.commands.executeCommand('type', { text: 'A' });
+        await sleep(200);
+        assert.ok(document.getText().includes('A'), '运行前焦点应在编辑器');
+        // 第一次 Alt+1 只补建 main_test.cpp，第二次才真的编译（语法错误）
+        await vscode.commands.executeCommand('gocph.runAllTests');
+        await vscode.commands.executeCommand('gocph.runAllTests');
+        editor.selection = new vscode.Selection(0, 0, 0, 0);
+        await vscode.commands.executeCommand('type', { text: 'Z' });
+        await sleep(200);
+        assert.ok(document.getText().includes('Z'), '编译失败后焦点应仍在编辑器，能直接打字');
+    };
+
+    await test('编译失败不抢焦点：GoCPH 侧边栏从未打开过时也能直接在编辑器里打字', async () => {
+        await compileFailureKeepsEditorFocus('void/focus-unresolved');
+    });
+
+    await test('编译失败不抢焦点：GoCPH 侧边栏已打开过时也能直接在编辑器里打字', async () => {
+        await vscode.commands.executeCommand('gocph.judgeView.focus');
+        await sleep(500);
+        await compileFailureKeepsEditorFocus('void/focus-resolved');
+    });
+
     if (failures.length > 0) {
         throw new Error(`${failures.length} 个集成测试失败: ${failures.join('; ')}`);
     }

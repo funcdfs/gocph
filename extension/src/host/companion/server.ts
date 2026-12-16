@@ -89,7 +89,7 @@ async function handleProblem(data: CompanionPayload, { panel, activeFile }: Comp
 
     const root = workspaceRoot();
     if (!root) {
-        await panel.focus();
+        panel.focus();
         panel.notify('请先打开一个工作区文件夹', 'error');
         return;
     }
@@ -104,7 +104,7 @@ async function handleProblem(data: CompanionPayload, { panel, activeFile }: Comp
     logger.log('已生成题目目录', dir.dirPath);
 
     await showDocument(dir.srcPath);
-    await panel.focus();
+    panel.focus();
     activeFile.refresh();
     panel.notify(`已加载: ${path.basename(dir.dirPath)}`, 'success');
 }

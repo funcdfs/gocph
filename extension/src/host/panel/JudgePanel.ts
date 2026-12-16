@@ -53,13 +53,15 @@ export class JudgePanel implements vscode.WebviewViewProvider {
         return this.view === undefined;
     }
 
-    /** 显示面板但不抢编辑器焦点 */
-    async focus(): Promise<void> {
-        if (this.view) {
-            this.view.show(true);
-        } else {
-            await vscode.commands.executeCommand(`${JudgePanel.viewType}.focus`);
-        }
+    /**
+     * 让面板显示出来，但不抢编辑器焦点。
+     *
+     * 侧边栏还从未被打开过时，VS Code 没有「只显示不聚焦」的办法（focus 命令一定会把焦点拉到侧边栏），
+     * 所以这里什么也不做，等用户自己点开一次；打开过之后视图就一直是解析好的，
+     * 之后用 view.show(true) 就能显示出来又不打断编辑器里的输入。
+     */
+    focus(): void {
+        this.view?.show(true);
     }
 
     post(message: HostMessage): void {

@@ -128,3 +128,13 @@ export function commentDebugLines(input: readonly string[], language: DebugLangu
     const result = toggleDebugLines(input, language);
     return result.action === 'commented' ? result : { lines: [...input], action: 'none', calls: 0, block: false };
 }
+
+/**
+ * 复制给评测机用的文本：把调试代码注释掉（已经注释的不动），不改源文件，
+ * 并保留原文的换行风格（\r\n 或 \n）。
+ */
+export function commentDebugText(text: string, language: DebugLanguage): string {
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const lines = text.split(/\r?\n/);
+    return commentDebugLines(lines, language).lines.join(eol);
+}

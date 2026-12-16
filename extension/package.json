@@ -217,6 +217,12 @@
         ],
         "keybindings": [
             {
+                "key": "ctrl+shift+f",
+                "mac": "cmd+shift+f",
+                "command": "editor.action.formatDocument",
+                "when": "editorTextFocus && editorLangId == 'cpp'"
+            },
+            {
                 "key": "alt+1",
                 "mac": "alt+1",
                 "command": "gocph.runAllTests",
@@ -246,14 +252,15 @@
                 "editor.snippetSuggestions": "top",
                 "editor.suggestSelection": "first",
                 "editor.acceptSuggestionOnEnter": "on",
-                "editor.suggest.snippetsPreventQuickSuggestions": true
+                "editor.suggest.snippetsPreventQuickSuggestions": false
             },
             "[cpp]": {
                 "editor.tabCompletion": "off",
                 "editor.snippetSuggestions": "top",
                 "editor.suggestSelection": "first",
                 "editor.acceptSuggestionOnEnter": "on",
-                "editor.suggest.snippetsPreventQuickSuggestions": true
+                "editor.suggest.snippetsPreventQuickSuggestions": false,
+                "editor.defaultFormatter": "funcdfs.gocph"
             }
         },
         "configuration": {
@@ -343,6 +350,12 @@
                     "order": 7,
                     "default": true,
                     "markdownDescription": "打开（默认）时，第一次打开 `.cpp` 文件就把插件自带的 `dbg.h` 写进已安装的 C++ 语言服务的用户设置：clangd 写 `clangd.fallbackFlags`（只对没有 `compile_commands.json` 的文件生效），微软 C/C++ 扩展写 `C_Cpp.default.forcedInclude` 等。这样代码里不写 `#include` 也不会把 `dbg` 标红。只改插件自己的条目，插件升级后自动换成新路径；关掉时把这些条目清掉。"
+                },
+                "gocph.C++格式化命令": {
+                    "type": "string",
+                    "order": 8,
+                    "default": "",
+                    "markdownDescription": "格式化 C++ 用的 clang-format 命令。留空时自动查找：PATH、winget 装的 WinLibs（mingw-w64）/ LLVM、MSYS2、微软 C/C++ 扩展自带的 clang-format。格式化统一使用插件内置的配置（来自 funcdfs/Algorithm 的 .clang-format），相当于直接接管 C++ 的「格式化文档」。"
                 },
                 "gocph.超时时间": {
                     "type": "number",

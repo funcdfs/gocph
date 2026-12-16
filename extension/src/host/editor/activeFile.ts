@@ -47,7 +47,7 @@ export class ActiveFileTracker {
 
         // 单击预览打开的文件不抢焦点，避免浏览代码时面板不停弹出
         if (problem && settings.autoShowPanel() && !isPreviewTab(filePath)) {
-            void this.panel.focus();
+            this.panel.focus();
         }
 
         this.panel.post({
