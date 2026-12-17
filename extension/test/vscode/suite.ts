@@ -345,15 +345,32 @@ export async function run(): Promise<void> {
         fs.writeFileSync(file, '// time: x\n\n\n');
         const document = await vscode.workspace.openTextDocument(file);
         const editor = await vscode.window.showTextDocument(document, { preview: false });
-        editor.selection = new vscode.Selection(2, 0, 2, 0);
-        await editor.insertSnippet(new vscode.SnippetString(cppTemplates.cp.body.join('\n')));
-        await sleep(500);
-        await vscode.commands.executeCommand('type', { text: 'pln' });
-        await sleep(1200);
-        await vscode.commands.executeCommand('acceptSelectedSuggestion');
-        await sleep(300);
-        const text = document.getText();
-        assert.ok(text.includes('println("{}", ans);'), '应展开成 println("{}", ans);');
+        const initial = '// time: x\n\n\n';
+
+        // 第一次对 cpp 触发补全时 VS Code 要先加载片段文件，可能比平时慢；这里轮询等待并允许重试
+        const tryOnce = async (): Promise<boolean> => {
+            await vscode.commands.executeCommand('leaveSnippet');
+            await editor.edit((b) => b.replace(new vscode.Range(0, 0, document.lineCount, 0), initial));
+            editor.selection = new vscode.Selection(2, 0, 2, 0);
+            await editor.insertSnippet(new vscode.SnippetString(cppTemplates.cp.body.join('\n')));
+            await sleep(400);
+            await vscode.commands.executeCommand('type', { text: 'pln' });
+            for (let i = 0; i < 12; i++) {
+                await sleep(300);
+                await vscode.commands.executeCommand('acceptSelectedSuggestion');
+                await sleep(150);
+                if (document.getText().includes('println("{}", ans);')) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        let ok = await tryOnce();
+        for (let i = 0; i < 2 && !ok; i++) {
+            ok = await tryOnce();
+        }
+        assert.ok(ok, '应展开成 println("{}", ans);');
     });
 
     /** 编译失败后仍能直接在编辑器里打字：type 命令只会送到真正有焦点的控件 */

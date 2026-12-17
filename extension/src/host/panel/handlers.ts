@@ -22,6 +22,11 @@ export interface HandlerDeps {
     activeFile: ActiveFileTracker;
 }
 
+/** 从面板点「运行」后把焦点还给编辑器，用户可以接着打字或按 Alt+1 */
+function focusEditor(): void {
+    void vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+}
+
 export function createMessageHandler({ panel, session, activeFile }: HandlerDeps): WebviewMessageHandler {
     return async (message: WebviewMessage): Promise<void> => {
         switch (message.command) {
@@ -31,10 +36,12 @@ export function createMessageHandler({ panel, session, activeFile }: HandlerDeps
                 return;
 
             case 'run-all-and-save':
+                focusEditor();
                 await session.runAll(message.problem);
                 return;
 
             case 'run-single-and-save':
+                focusEditor();
                 await session.runSingle(message.problem, message.id);
                 return;
 

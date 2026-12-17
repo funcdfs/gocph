@@ -244,6 +244,24 @@
                 "key": "tab",
                 "command": "tab",
                 "when": "editorTextFocus && !editorTabMovesFocus && !inSnippetMode && (editorLangId == 'go' || editorLangId == 'cpp') && suggestWidgetVisible"
+            },
+            {
+                "key": "alt+1",
+                "mac": "alt+1",
+                "command": "gocph.runAllTests",
+                "when": "focusedView == 'gocph.judgeView'"
+            },
+            {
+                "key": "alt+2",
+                "mac": "alt+2",
+                "command": "gocph.stopTests",
+                "when": "focusedView == 'gocph.judgeView'"
+            },
+            {
+                "key": "alt+3",
+                "mac": "alt+3",
+                "command": "gocph.toggleDebug",
+                "when": "focusedView == 'gocph.judgeView'"
             }
         ],
         "configurationDefaults": {

@@ -3,6 +3,8 @@
  * Go 和 C++ 的命令行分别由 goBuildCommand 和 cppFlags.cppBuildArgs 拼出。
  */
 import { spawn } from 'child_process';
+import { createHash } from 'crypto';
+import * as fs from 'fs';
 import * as path from 'path';
 
 export interface CompileCommand {
@@ -74,4 +76,19 @@ export function compile(cmd: CompileCommand): Promise<CompileResult> {
             finish({ ok: false, stderr, exitCode: null, spawnError: err as Error });
         }
     });
+}
+
+/** 编译缓存键：编译命令（含参数、额外 PATH）+ 源文件内容，任一变化都要重新编译 */
+export function buildSignature(cmd: CompileCommand, srcPath: string): string {
+    const hash = createHash('sha1');
+    hash.update(cmd.command);
+    hash.update('\0');
+    hash.update(cmd.extraPath ?? '');
+    hash.update('\0');
+    for (const arg of cmd.args) {
+        hash.update(arg);
+        hash.update('\0');
+    }
+    hash.update(fs.readFileSync(srcPath));
+    return hash.digest('hex');
 }

@@ -29,7 +29,11 @@ export function activate(context: vscode.ExtensionContext): void {
     logger.log('activate');
 
     const panel = new JudgePanel(context.extensionUri);
-    const session = new JudgeSession(panel, context.extensionPath, context.globalStorageUri.fsPath);
+    const statusBar = createStatusBarItem();
+    const session = new JudgeSession(panel, context.extensionPath, context.globalStorageUri.fsPath, (text, tooltip) => {
+        statusBar.text = text;
+        statusBar.tooltip = tooltip;
+    });
     const activeFile = new ActiveFileTracker(panel, new RecentFiles(context.globalState));
     panel.onMessage(createMessageHandler({ panel, session, activeFile }));
 
@@ -44,7 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
         registerCppLsp(context.extensionPath),
         registerCppFormat(context.extensionPath),
         startCompanionServer({ panel, activeFile }),
-        createStatusBarItem(),
+        statusBar,
         compileOutput,
     );
 

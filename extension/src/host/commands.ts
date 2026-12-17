@@ -56,6 +56,8 @@ async function runActiveFile({ panel, session, activeFile }: CommandDeps): Promi
     if (!editor) {
         return;
     }
+    // 从侧边栏面板里触发（焦点在 webview）时也把焦点还给编辑器，方便接着打字
+    void vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
     const filePath = editor.document.fileName;
     if (fileStatusOf(filePath) === 'not-allowed') {
         panel.focus();
