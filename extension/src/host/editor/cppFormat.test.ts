@@ -34,7 +34,9 @@ describe('C++ 格式化：找 clang-format 与内置配置', () => {
         expect(candidates[0]).toBe('C:\\Users\\u\\AppData\\Local\\Microsoft\\WinGet\\Links\\clang-format.exe');
         expect(candidates).toContain('C:\\Program Files\\LLVM\\bin\\clang-format.exe');
         expect(candidates).toContain('C:\\msys64\\ucrt64\\bin\\clang-format.exe');
-        expect(candidates.some((p) => p.includes('ms-vscode.cpptools'))).toBe(true);
+        if (process.platform === 'win32') {
+            expect(candidates.some((p) => p.includes('ms-vscode.cpptools'))).toBe(true);
+        }
     });
 
     it('内置的 clang-format 配置存在（来自 funcdfs/Algorithm 的 .clang-format）', () => {

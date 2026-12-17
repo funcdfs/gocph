@@ -252,7 +252,9 @@
                 "editor.snippetSuggestions": "top",
                 "editor.suggestSelection": "first",
                 "editor.acceptSuggestionOnEnter": "on",
-                "editor.suggest.snippetsPreventQuickSuggestions": false
+                "editor.suggest.snippetsPreventQuickSuggestions": false,
+                "editor.quickSuggestionsDelay": 0,
+                "editor.wordBasedSuggestions": "currentDocument"
             },
             "[cpp]": {
                 "editor.tabCompletion": "off",
@@ -260,7 +262,9 @@
                 "editor.suggestSelection": "first",
                 "editor.acceptSuggestionOnEnter": "on",
                 "editor.suggest.snippetsPreventQuickSuggestions": false,
-                "editor.defaultFormatter": "funcdfs.gocph"
+                "editor.defaultFormatter": "funcdfs.gocph",
+                "editor.quickSuggestionsDelay": 0,
+                "editor.wordBasedSuggestions": "currentDocument"
             }
         },
         "configuration": {

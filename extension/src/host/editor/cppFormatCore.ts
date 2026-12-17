@@ -17,43 +17,45 @@ function onPath(name: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform)
 
 /** 一个目录下以某个前缀开头的子目录（VS Code 扩展带版本号、winget 包带随机后缀） */
 function versionedDirs(root: string, prefix: string): string[] {
+    const join = path.win32.join;
     try {
         return fs
             .readdirSync(root)
             .filter((name) => name.startsWith(prefix))
-            .map((name) => path.join(root, name));
+            .map((name) => join(root, name));
     } catch {
         return [];
     }
 }
 
-/** Windows 上的常见安装位置，按优先级排列 */
+/** Windows 上的常见安装位置，按优先级排列（固定用 Windows 路径分隔符，任何平台上生成结果一致） */
 export function windowsClangFormatCandidates(env: NodeJS.ProcessEnv): string[] {
+    const join = path.win32.join;
     const file = exe('clang-format', 'win32');
     const candidates: string[] = [];
     const local = env.LOCALAPPDATA;
     if (local) {
-        candidates.push(path.join(local, 'Microsoft', 'WinGet', 'Links', file));
-        const packages = path.join(local, 'Microsoft', 'WinGet', 'Packages');
+        candidates.push(join(local, 'Microsoft', 'WinGet', 'Links', file));
+        const packages = join(local, 'Microsoft', 'WinGet', 'Packages');
         for (const dir of versionedDirs(packages, 'BrechtSanders.WinLibs')) {
-            candidates.push(path.join(dir, 'mingw64', 'bin', file));
+            candidates.push(join(dir, 'mingw64', 'bin', file));
         }
         for (const dir of versionedDirs(packages, 'LLVM.LLVM')) {
-            candidates.push(path.join(dir, 'LLVM', 'bin', file));
+            candidates.push(join(dir, 'LLVM', 'bin', file));
         }
     }
     for (const root of ['C:\\Program Files\\LLVM', 'C:\\Program Files (x86)\\LLVM']) {
-        candidates.push(path.join(root, 'bin', file));
+        candidates.push(join(root, 'bin', file));
     }
     for (const root of ['C:\\msys64\\ucrt64', 'C:\\msys64\\mingw64', 'C:\\msys64\\clang64', 'C:\\msys64\\clangarm64', 'C:\\mingw64', 'C:\\MinGW']) {
-        candidates.push(path.join(root, 'bin', file));
+        candidates.push(join(root, 'bin', file));
     }
     // 装了微软 C/C++ 扩展的话它自带一份 clang-format
     const home = env.USERPROFILE ?? env.HOME;
     if (home) {
-        const extensions = path.join(home, '.vscode', 'extensions');
+        const extensions = join(home, '.vscode', 'extensions');
         for (const dir of versionedDirs(extensions, 'ms-vscode.cpptools')) {
-            candidates.push(path.join(dir, 'LLVM', 'bin', file));
+            candidates.push(join(dir, 'LLVM', 'bin', file));
         }
     }
     return candidates;
